@@ -1,8 +1,20 @@
 "use client";
 
-import { LOCATIONS } from "@/lib/locations";
+import type { Location } from "@/lib/locations";
 
-export function CatalogFilters({ date, state, people, minDate }: { date: string; state: string; people: number; minDate: string }) {
+export function CatalogFilters({
+  date,
+  state,
+  people,
+  minDate,
+  locations
+}: {
+  date: string;
+  state: string;
+  people: number;
+  minDate: string;
+  locations: Location[];
+}) {
   return (
     <form
       className="mt-5 space-y-4"
@@ -15,7 +27,7 @@ export function CatalogFilters({ date, state, people, minDate }: { date: string;
       <label className="block text-sm font-semibold">
         Estado
         <select className="mt-2 w-full rounded border border-obsidian/15 px-3 py-2" name="state" defaultValue={state}>
-          {LOCATIONS.map((location) => (
+          {locations.map((location) => (
             <option key={location.key} value={location.key}>
               {location.label}
             </option>

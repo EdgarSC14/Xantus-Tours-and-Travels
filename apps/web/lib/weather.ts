@@ -1,6 +1,6 @@
 import type { WeatherSnapshot } from "@xantus/shared";
 import { db } from "@/lib/db";
-import { getLocation, type LocationKey } from "@/lib/locations";
+import { getLocation, type Location } from "@/lib/locations";
 
 const timezone = "America/Mexico_City";
 
@@ -37,8 +37,8 @@ export function todayCdmx() {
   }).format(new Date());
 }
 
-export async function getWeather(date = todayCdmx(), forceRefresh = false, locationKey: LocationKey | string = "ciudad-de-mexico"): Promise<WeatherSnapshot> {
-  const location = getLocation(locationKey);
+export async function getWeather(date = todayCdmx(), forceRefresh = false, locationKey = "ciudad-de-mexico"): Promise<WeatherSnapshot> {
+  const location = await getLocation(locationKey);
   const cached = forceRefresh ? null : await readCachedWeather(date, location.key);
   if (cached) return cached;
 
@@ -72,7 +72,7 @@ async function readCachedWeather(date: string, locationKey: string): Promise<Wea
   return typeof data === "string" ? (JSON.parse(data) as WeatherSnapshot) : null;
 }
 
-async function fetchOpenMeteoWeather(date: string, forceRefresh: boolean, location: ReturnType<typeof getLocation>): Promise<WeatherSnapshot> {
+async function fetchOpenMeteoWeather(date: string, forceRefresh: boolean, location: Location): Promise<WeatherSnapshot> {
   const url = new URL("https://api.open-meteo.com/v1/forecast");
   url.search = new URLSearchParams({
     latitude: String(location.latitude),

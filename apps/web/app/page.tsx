@@ -4,13 +4,15 @@ import { ActivityCard } from "@/components/ActivityCard";
 import { Header } from "@/components/Header";
 import { LiveWeatherCard } from "@/components/LiveWeatherCard";
 import { getRecommendedActivities } from "@/lib/activities";
-import { getWeather } from "@/lib/weather";
+import { seasonForDate, seasonLabel } from "@/lib/seasons";
+import { getWeather, todayCdmx } from "@/lib/weather";
 
 export default async function HomePage() {
   const weather = await getWeather();
   const activities = (await getRecommendedActivities(weather))
     .filter((activity) => ["HIGHLY_RECOMMENDED", "RECOMMENDED"].includes(activity.recommendation))
     .slice(0, 3);
+  const season = seasonLabel(seasonForDate(todayCdmx()));
 
   return (
     <main>
@@ -42,8 +44,8 @@ export default async function HomePage() {
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p className="font-mono text-xs uppercase text-chinampa">Recomendadas ahora</p>
-            <h2 className="mt-2 font-display text-4xl font-semibold">Experiencias por temporada de la Ciudad de México</h2>
+            <p className="font-mono text-xs uppercase text-chinampa">Temporada: {season}</p>
+            <h2 className="mt-2 font-display text-4xl font-semibold">Experiencias de {season} en Ciudad de México</h2>
           </div>
           <Link href="/actividades" className="inline-flex items-center gap-2 font-semibold text-chinampa">
             Catálogo completo

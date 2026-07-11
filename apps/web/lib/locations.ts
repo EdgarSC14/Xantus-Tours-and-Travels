@@ -1,19 +1,31 @@
-export const LOCATIONS = [
-  { key: "ciudad-de-mexico", label: "Ciudad de Mexico", latitude: 19.4326, longitude: -99.1332 },
-  { key: "estado-de-mexico", label: "Estado de Mexico", latitude: 19.2925, longitude: -99.6569 },
-  { key: "guerrero", label: "Guerrero", latitude: 17.5515, longitude: -99.5006 },
-  { key: "guanajuato", label: "Guanajuato", latitude: 21.019, longitude: -101.2574 },
-  { key: "hidalgo", label: "Hidalgo", latitude: 20.1011, longitude: -98.7591 },
-  { key: "michoacan", label: "Michoacan", latitude: 19.7027, longitude: -101.1924 },
-  { key: "morelos", label: "Morelos", latitude: 18.9242, longitude: -99.2216 },
-  { key: "puebla", label: "Puebla", latitude: 19.0414, longitude: -98.2063 },
-  { key: "queretaro", label: "Queretaro", latitude: 20.5888, longitude: -100.3899 },
-  { key: "tlaxcala", label: "Tlaxcala", latitude: 19.3182, longitude: -98.2375 },
-  { key: "veracruz", label: "Veracruz", latitude: 19.1738, longitude: -96.1342 }
-] as const;
+import { db } from "@/lib/db";
 
-export type LocationKey = (typeof LOCATIONS)[number]["key"];
+export type Location = {
+  key: string;
+  label: string;
+  latitude: number;
+  longitude: number;
+};
 
-export function getLocation(key?: string) {
-  return LOCATIONS.find((location) => location.key === key) ?? LOCATIONS[0];
+export async function getLocations(): Promise<Location[]> {
+  const result = await db().execute(`
+    SELECT key, label, latitude, longitude
+    FROM locations
+    WHERE active = 1
+    ORDER BY display_order, label
+  `);
+
+  return result.rows.map((row) => ({
+    key: String(row.key),
+    label: String(row.label),
+    latitude: Number(row.latitude),
+    longitude: Number(row.longitude)
+  }));
+}
+
+export async function getLocation(key?: string): Promise<Location> {
+  const locations = await getLocations();
+  const location = locations.find((item) => item.key === key) ?? locations[0];
+  if (!location) throw new Error("No hay locaciones activas en Turso");
+  return location;
 }

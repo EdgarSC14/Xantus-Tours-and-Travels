@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { CalendarDays, MapPin, Star } from "lucide-react";
 import type { ScoredActivity } from "@xantus/shared";
 import { formatDuration, formatMoney } from "@/lib/format";
@@ -11,9 +12,17 @@ const badgeStyle: Record<ScoredActivity["recommendation"], string> = {
   WEATHER_WARNING: "bg-jacaranda text-white"
 };
 
-export function ActivityCard({ activity, showRecommendationBadge = true }: { activity: ScoredActivity; showRecommendationBadge?: boolean }) {
-  return (
-    <article className="overflow-hidden rounded-lg border border-obsidian/10 bg-white shadow-soft">
+export function ActivityCard({
+  activity,
+  showRecommendationBadge = true,
+  detailHref
+}: {
+  activity: ScoredActivity;
+  showRecommendationBadge?: boolean;
+  detailHref?: string;
+}) {
+  const card = (
+    <article className="overflow-hidden rounded-lg border border-obsidian/10 bg-white shadow-soft transition-shadow group-hover:shadow-md">
       <div className="relative aspect-[4/3]">
         <Image
           src={activity.imageUrl}
@@ -38,7 +47,8 @@ export function ActivityCard({ activity, showRecommendationBadge = true }: { act
             </span>
           </div>
           <h3 className="mt-2 font-display text-2xl font-semibold leading-tight">{activity.name}</h3>
-          <p className="mt-2 text-sm leading-6 text-obsidian/70">{activity.shortDescription}</p>
+          <p className="mt-2 line-clamp-3 text-sm leading-6 text-obsidian/70">{activity.shortDescription}</p>
+          {detailHref && <p className="mt-2 text-sm font-semibold text-chinampa">Ver toda la información</p>}
         </div>
         <div className="grid grid-cols-2 gap-3 text-sm text-obsidian/70">
           <span className="inline-flex items-center gap-2">
@@ -62,5 +72,17 @@ export function ActivityCard({ activity, showRecommendationBadge = true }: { act
         </div>
       </div>
     </article>
+  );
+
+  if (!detailHref) return card;
+
+  return (
+    <Link
+      href={detailHref}
+      className="group block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chinampa focus-visible:ring-offset-2"
+      aria-label={`Ver toda la información de ${activity.name}`}
+    >
+      {card}
+    </Link>
   );
 }
