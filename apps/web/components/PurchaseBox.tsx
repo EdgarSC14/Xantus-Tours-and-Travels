@@ -1,0 +1,307 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { ethers } from "ethers";
+import { CreditCard, Wallet, ExternalLink, Loader2, CheckCircle2, AlertTriangle } from "lucide-react";
+import { formatMoney } from "@/lib/format";
+import { BOOKING_PAYMENTS_ABI, CHAIN_LABEL, CONTRACT_ADDRESS, mxnToEth, txExplorerUrl } from "@/lib/crypto";
+import { connectWallet as walletConnect, ensureChain, gasOverrides, getEthereum, walletErrorMessage } from "@/lib/wallet";
+
+const PLATFORM_FEE_RATE = 0.12;
+
+type Method = "CARD" | "CRYPTO";
+
+type Props = {
+  excursionId: number;
+  slug: string;
+  pricePerPerson: number;
+  minPeople: number;
+  maxPeople: number;
+  isLoggedIn: boolean;
+};
+
+function formatEth(value: number): string {
+  if (!value) return "0";
+  if (value < 0.0001) return value.toFixed(8);
+  return value.toFixed(6);
+}
+
+export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxPeople, isLoggedIn }: Props) {
+  const [method, setMethod] = useState<Method>("CARD");
+  const [people, setPeople] = useState(minPeople);
+  const [ethPriceMxn, setEthPriceMxn] = useState<number | null>(null);
+  const [priceSource, setPriceSource] = useState<string>("");
+
+  const [account, setAccount] = useState<string | null>(null);
+  const [connecting, setConnecting] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<{ txHash: string; orderCode: string } | null>(null);
+
+  const subtotal = pricePerPerson * people;
+  const platformFee = Math.round(subtotal * PLATFORM_FEE_RATE);
+  const total = subtotal + platformFee;
+  const ethAmount = useMemo(() => (ethPriceMxn ? mxnToEth(total, ethPriceMxn) : 0), [total, ethPriceMxn]);
+
+  useEffect(() => {
+    if (method !== "CRYPTO" || ethPriceMxn) return;
+    let active = true;
+    fetch("/api/crypto/quote")
+      .then((res) => res.json())
+      .then((data: { ethPriceMxn?: number; source?: string }) => {
+        if (!active) return;
+        if (typeof data.ethPriceMxn === "number") {
+          setEthPriceMxn(data.ethPriceMxn);
+          setPriceSource(data.source ?? "");
+        }
+      })
+      .catch(() => active && setError("No se pudo obtener el tipo de cambio"));
+    return () => {
+      active = false;
+    };
+  }, [method, ethPriceMxn]);
+
+  async function connectWallet() {
+    setError(null);
+    try {
+      setConnecting(true);
+      setAccount(await walletConnect());
+    } catch (connectError) {
+      setError(walletErrorMessage(connectError));
+    } finally {
+      setConnecting(false);
+    }
+  }
+
+  async function payWithWallet() {
+    setError(null);
+    const eth = getEthereum();
+    if (!eth || !account) {
+      setError("Conecta tu wallet primero.");
+      return;
+    }
+    if (!CONTRACT_ADDRESS) {
+      setError("El contrato de pagos no está configurado.");
+      return;
+    }
+    if (!ethAmount || ethAmount <= 0) {
+      setError("Aún no hay tipo de cambio disponible.");
+      return;
+    }
+
+    try {
+      setPaying(true);
+      await ensureChain(eth);
+
+      const provider = new ethers.BrowserProvider(eth);
+      const signer = await provider.getSigner();
+      const contract = new ethers.Contract(CONTRACT_ADDRESS, BOOKING_PAYMENTS_ABI, signer);
+
+      const orderCode = `XEX-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 1e4)
+        .toString(36)
+        .toUpperCase()}`;
+      const bookingId = ethers.id(orderCode);
+      const value = ethers.parseEther(formatEth(ethAmount));
+
+      const overrides = { value, ...(await gasOverrides(provider)) };
+
+      const payBooking = contract.getFunction("payBooking");
+      const tx = await payBooking(bookingId, overrides);
+      const receipt = await tx.wait();
+      const txHash: string = receipt?.hash ?? tx.hash;
+
+      const response = await fetch("/api/excursion-orders/crypto", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          excursionId,
+          numberOfPeople: people,
+          walletAddress: account,
+          txHash,
+          cryptoAmount: formatEth(ethAmount),
+          orderCode
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error ?? "No se pudo registrar la orden");
+      }
+
+      setSuccess({ txHash, orderCode });
+    } catch (payError) {
+      setError(walletErrorMessage(payError));
+    } finally {
+      setPaying(false);
+    }
+  }
+
+  if (!isLoggedIn) {
+    return (
+      <aside className="h-fit rounded-lg border border-obsidian/10 bg-white p-6">
+        <p className="font-mono text-xs uppercase text-obsidian/55">Comprar excursión</p>
+        <p className="mt-2 font-display text-4xl font-semibold">{formatMoney(pricePerPerson)}</p>
+        <p className="text-sm text-obsidian/55">por persona</p>
+        <a href="/login" className="mt-6 block rounded bg-obsidian px-5 py-3 text-center font-semibold text-white">
+          Inicia sesión para comprar
+        </a>
+      </aside>
+    );
+  }
+
+  if (success) {
+    return (
+      <aside className="h-fit rounded-lg border border-chinampa/30 bg-white p-6">
+        <div className="flex items-center gap-2 text-chinampa">
+          <CheckCircle2 size={22} />
+          <p className="font-display text-2xl font-semibold">¡Pago confirmado!</p>
+        </div>
+        <p className="mt-3 text-sm text-obsidian/70">Tu reserva quedó pagada on-chain.</p>
+        <dl className="mt-4 space-y-2 text-sm">
+          <div className="flex justify-between gap-3">
+            <dt className="text-obsidian/55">Orden</dt>
+            <dd className="font-mono">{success.orderCode}</dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt className="text-obsidian/55">Monto</dt>
+            <dd className="font-semibold">{formatEth(ethAmount)} ETH</dd>
+          </div>
+        </dl>
+        <a
+          href={txExplorerUrl(success.txHash)}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-5 inline-flex items-center gap-2 rounded border border-chinampa px-4 py-2 text-sm font-semibold text-chinampa"
+        >
+          Ver transacción
+          <ExternalLink size={16} />
+        </a>
+      </aside>
+    );
+  }
+
+  return (
+    <aside className="h-fit rounded-lg border border-obsidian/10 bg-white p-6">
+      <p className="font-mono text-xs uppercase text-obsidian/55">Comprar excursión</p>
+      <p className="mt-2 font-display text-4xl font-semibold">{formatMoney(pricePerPerson)}</p>
+      <p className="text-sm text-obsidian/55">por persona</p>
+
+      <label className="mt-6 block text-sm font-semibold">
+        Personas
+        <input
+          className="mt-2 w-full rounded border border-obsidian/15 px-3 py-2"
+          type="number"
+          min={minPeople}
+          max={maxPeople}
+          value={people}
+          onChange={(event) => {
+            const next = Number(event.target.value);
+            if (Number.isFinite(next)) setPeople(Math.min(maxPeople, Math.max(minPeople, next)));
+          }}
+        />
+      </label>
+
+      <div className="mt-4">
+        <p className="text-sm font-semibold">Método de pago</p>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setMethod("CARD")}
+            className={`flex items-center justify-center gap-2 rounded border px-3 py-2 text-sm font-semibold ${
+              method === "CARD" ? "border-obsidian bg-obsidian text-white" : "border-obsidian/15 text-obsidian"
+            }`}
+          >
+            <CreditCard size={16} /> Tarjeta
+          </button>
+          <button
+            type="button"
+            onClick={() => setMethod("CRYPTO")}
+            className={`flex items-center justify-center gap-2 rounded border px-3 py-2 text-sm font-semibold ${
+              method === "CRYPTO" ? "border-obsidian bg-obsidian text-white" : "border-obsidian/15 text-obsidian"
+            }`}
+          >
+            <Wallet size={16} /> Wallet
+          </button>
+        </div>
+      </div>
+
+      <dl className="mt-5 space-y-2 border-t border-obsidian/10 pt-4 text-sm">
+        <div className="flex justify-between">
+          <dt className="text-obsidian/55">Subtotal</dt>
+          <dd>{formatMoney(subtotal)}</dd>
+        </div>
+        <div className="flex justify-between">
+          <dt className="text-obsidian/55">Comisión ({Math.round(PLATFORM_FEE_RATE * 100)}%)</dt>
+          <dd>{formatMoney(platformFee)}</dd>
+        </div>
+        <div className="flex justify-between font-semibold">
+          <dt>Total</dt>
+          <dd>{formatMoney(total)}</dd>
+        </div>
+        {method === "CRYPTO" && (
+          <div className="mt-2 rounded bg-cantera/50 p-3">
+            <div className="flex items-center justify-between font-semibold text-chinampa">
+              <span>Total en cripto</span>
+              <span>{ethPriceMxn ? `${formatEth(ethAmount)} ETH` : "…"}</span>
+            </div>
+            <p className="mt-1 text-xs text-obsidian/55">
+              {CHAIN_LABEL}
+              {ethPriceMxn ? ` · 1 ETH ≈ ${formatMoney(ethPriceMxn)}` : ""}
+              {priceSource === "fallback" ? " (aprox.)" : ""}
+            </p>
+          </div>
+        )}
+      </dl>
+
+      {error && (
+        <p className="mt-4 flex items-start gap-2 rounded bg-red-50 p-3 text-sm text-red-700">
+          <AlertTriangle size={16} className="mt-0.5 shrink-0" /> {error}
+        </p>
+      )}
+
+      {method === "CARD" ? (
+        <form action="/api/excursion-orders" method="post" className="mt-5">
+          <input type="hidden" name="excursionId" value={excursionId} />
+          <input type="hidden" name="slug" value={slug} />
+          <input type="hidden" name="numberOfPeople" value={people} />
+          <input type="hidden" name="paymentMethod" value="CARD" />
+          <button className="w-full rounded bg-obsidian px-5 py-3 font-semibold text-white">
+            Pagar {formatMoney(total)} con tarjeta
+          </button>
+          <p className="mt-2 text-center text-xs text-obsidian/50">Pago sandbox de prueba</p>
+        </form>
+      ) : (
+        <div className="mt-5 space-y-3">
+          {!account ? (
+            <button
+              type="button"
+              onClick={connectWallet}
+              disabled={connecting}
+              className="flex w-full items-center justify-center gap-2 rounded bg-obsidian px-5 py-3 font-semibold text-white disabled:opacity-60"
+            >
+              {connecting ? <Loader2 size={18} className="animate-spin" /> : <Wallet size={18} />}
+              {connecting ? "Conectando…" : "Conectar wallet"}
+            </button>
+          ) : (
+            <>
+              <p className="rounded bg-cantera/50 px-3 py-2 text-center text-xs text-obsidian/70">
+                Wallet: <span className="font-mono">{account.slice(0, 6)}…{account.slice(-4)}</span>
+              </p>
+              <button
+                type="button"
+                onClick={payWithWallet}
+                disabled={paying || !ethPriceMxn}
+                className="flex w-full items-center justify-center gap-2 rounded bg-chinampa px-5 py-3 font-semibold text-white disabled:opacity-60"
+              >
+                {paying ? <Loader2 size={18} className="animate-spin" /> : <Wallet size={18} />}
+                {paying ? "Procesando pago…" : `Pagar ${formatEth(ethAmount)} ETH`}
+              </button>
+            </>
+          )}
+          <p className="text-center text-xs text-obsidian/50">
+            Se conectará la wallet del turista y el pago se enviará al contrato en {CHAIN_LABEL}.
+          </p>
+        </div>
+      )}
+    </aside>
+  );
+}

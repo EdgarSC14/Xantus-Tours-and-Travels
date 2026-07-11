@@ -35,6 +35,91 @@ export async function getProviderStats(userId?: string): Promise<Array<[string, 
   ];
 }
 
+export type CryptoOrder = {
+  id: string;
+  orderCode: string;
+  excursionName: string;
+  numberOfPeople: number;
+  totalMxn: number;
+  cryptoAmount: string | null;
+  walletAddress: string | null;
+  txHash: string | null;
+  refundTxHash: string | null;
+  status: string;
+  chainId: number | null;
+  createdAt: string;
+};
+
+export async function getCryptoOrders(userId: string): Promise<CryptoOrder[]> {
+  const result = await db().execute({
+    sql: `
+      SELECT
+        o.id, o.order_code, e.name AS excursion_name, o.number_of_people, o.total,
+        o.crypto_amount, o.wallet_address, o.payment_tx_hash, o.refund_tx_hash,
+        o.status, o.chain_id, o.created_at
+      FROM excursion_orders o
+      JOIN excursions e ON e.id = o.excursion_id
+      WHERE o.tourist_id = ? AND o.payment_method = 'CRYPTO'
+      ORDER BY o.created_at DESC
+    `,
+    args: [userId]
+  });
+
+  return result.rows.map((row) => ({
+    id: String(row.id),
+    orderCode: String(row.order_code),
+    excursionName: String(row.excursion_name),
+    numberOfPeople: Number(row.number_of_people),
+    totalMxn: Number(row.total),
+    cryptoAmount: row.crypto_amount == null ? null : String(row.crypto_amount),
+    walletAddress: row.wallet_address == null ? null : String(row.wallet_address),
+    txHash: row.payment_tx_hash == null ? null : String(row.payment_tx_hash),
+    refundTxHash: row.refund_tx_hash == null ? null : String(row.refund_tx_hash),
+    status: String(row.status),
+    chainId: row.chain_id == null ? null : Number(row.chain_id),
+    createdAt: String(row.created_at)
+  }));
+}
+
+export type RefundRequest = CryptoOrder & {
+  touristName: string;
+  touristEmail: string;
+};
+
+export async function getRefundRequests(): Promise<RefundRequest[]> {
+  const result = await db().execute({
+    sql: `
+      SELECT
+        o.id, o.order_code, e.name AS excursion_name, o.number_of_people, o.total,
+        o.crypto_amount, o.wallet_address, o.payment_tx_hash, o.refund_tx_hash,
+        o.status, o.chain_id, o.created_at,
+        u.name || ' ' || u.last_name AS tourist_name, u.email AS tourist_email
+      FROM excursion_orders o
+      JOIN excursions e ON e.id = o.excursion_id
+      JOIN users u ON u.id = o.tourist_id
+      WHERE o.payment_method = 'CRYPTO' AND o.status IN ('REFUND_REQUESTED', 'REFUNDED')
+      ORDER BY CASE o.status WHEN 'REFUND_REQUESTED' THEN 0 ELSE 1 END, o.created_at DESC
+    `
+  });
+
+  return result.rows.map((row) => ({
+    id: String(row.id),
+    orderCode: String(row.order_code),
+    excursionName: String(row.excursion_name),
+    numberOfPeople: Number(row.number_of_people),
+    totalMxn: Number(row.total),
+    cryptoAmount: row.crypto_amount == null ? null : String(row.crypto_amount),
+    walletAddress: row.wallet_address == null ? null : String(row.wallet_address),
+    txHash: row.payment_tx_hash == null ? null : String(row.payment_tx_hash),
+    refundTxHash: row.refund_tx_hash == null ? null : String(row.refund_tx_hash),
+    status: String(row.status),
+    chainId: row.chain_id == null ? null : Number(row.chain_id),
+    createdAt: String(row.created_at),
+    touristName: String(row.tourist_name),
+    touristEmail: String(row.tourist_email)
+  }));
+}
+
 export async function getTouristItems(userId: string): Promise<Array<[string, string]>> {
   const [nextOrder, pendingPayment, notifications] = await Promise.all([
     db().execute({

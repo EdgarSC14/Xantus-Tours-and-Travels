@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/Header";
+import { PurchaseBox } from "@/components/PurchaseBox";
 import { formatDuration, formatMoney } from "@/lib/format";
 import { getExcursionBySlug } from "@/lib/activities";
 import { getSessionUser } from "@/lib/session";
@@ -53,31 +54,14 @@ export default async function ExcursionPage({ params, searchParams }: { params: 
             </div>
           </article>
 
-          <aside className="h-fit rounded-lg border border-obsidian/10 bg-white p-6">
-            <p className="font-mono text-xs uppercase text-obsidian/55">Comprar excursión</p>
-            <p className="mt-2 font-display text-4xl font-semibold">{formatMoney(excursion.pricePerPerson)}</p>
-            <p className="text-sm text-obsidian/55">por persona</p>
-            {user ? (
-              <form action="/api/excursion-orders" method="post" className="mt-6 space-y-4">
-                <input type="hidden" name="excursionId" value={excursion.id} />
-                <input type="hidden" name="slug" value={excursion.slug} />
-                <label className="block text-sm font-semibold">
-                  Personas
-                  <input className="mt-2 w-full rounded border border-obsidian/15 px-3 py-2" type="number" name="numberOfPeople" min={excursion.minPeople} max={excursion.maxPeople} defaultValue={excursion.minPeople} />
-                </label>
-                <label className="block text-sm font-semibold">
-                  Pago
-                  <select className="mt-2 w-full rounded border border-obsidian/15 px-3 py-2" name="paymentMethod" defaultValue="CARD">
-                    <option value="CARD">Tarjeta sandbox</option>
-                    <option value="CRYPTO">Wallet testnet</option>
-                  </select>
-                </label>
-                <button className="w-full rounded bg-obsidian px-5 py-3 font-semibold text-white">Comprar</button>
-              </form>
-            ) : (
-              <Link href="/login" className="mt-6 block rounded bg-obsidian px-5 py-3 text-center font-semibold text-white">Inicia sesión para comprar</Link>
-            )}
-          </aside>
+          <PurchaseBox
+            excursionId={excursion.id}
+            slug={excursion.slug}
+            pricePerPerson={excursion.pricePerPerson}
+            minPeople={excursion.minPeople}
+            maxPeople={excursion.maxPeople}
+            isLoggedIn={Boolean(user)}
+          />
         </div>
       </section>
     </main>

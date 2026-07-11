@@ -1,7 +1,11 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Bell, CalendarPlus, CircleDollarSign, ClipboardCheck, CreditCard, Heart, Plus, TicketCheck } from "lucide-react";
+import { Bell, CalendarPlus, CircleDollarSign, ClipboardCheck, CreditCard, ExternalLink, Heart, Plus, RotateCcw, TicketCheck } from "lucide-react";
 import { Header } from "@/components/Header";
-import { getProviderStats, getTouristItems } from "@/lib/dashboard";
+import { RequestRefundButton } from "@/components/RequestRefundButton";
+import { getCryptoOrders, getProviderStats, getTouristItems } from "@/lib/dashboard";
+import { BLOCK_EXPLORER_URL, CHAIN_LABEL, CONTRACT_ADDRESS, txExplorerUrl } from "@/lib/crypto";
+import { formatMoney } from "@/lib/format";
 import { getSessionUser } from "@/lib/session";
 
 const itemIcons = [<TicketCheck key="ticket" />, <CreditCard key="card" />, <Heart key="heart" />, <Bell key="bell" />];
@@ -21,10 +25,16 @@ export default async function AccountPage() {
               <p className="font-mono text-xs uppercase text-chinampa">Panel proveedor</p>
               <h1 className="mt-2 font-display text-4xl font-semibold">Operación del día</h1>
             </div>
-            <button className="inline-flex items-center justify-center gap-2 rounded bg-obsidian px-5 py-3 font-semibold text-white">
-              <Plus aria-hidden="true" size={18} />
-              Crear actividad
-            </button>
+            <div className="flex gap-2">
+              <Link href="/admin/reembolsos" className="inline-flex items-center justify-center gap-2 rounded border border-obsidian/20 bg-white px-5 py-3 font-semibold text-obsidian">
+                <RotateCcw aria-hidden="true" size={18} />
+                Reembolsos
+              </Link>
+              <button className="inline-flex items-center justify-center gap-2 rounded bg-obsidian px-5 py-3 font-semibold text-white">
+                <Plus aria-hidden="true" size={18} />
+                Crear actividad
+              </button>
+            </div>
           </div>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {providerStats.map(([label, value]) => (
@@ -44,7 +54,7 @@ export default async function AccountPage() {
     );
   }
 
-  const items = await getTouristItems(user.id);
+  const [items, cryptoOrders] = await Promise.all([getTouristItems(user.id), getCryptoOrders(user.id)]);
 
   return (
     <main>
@@ -62,6 +72,86 @@ export default async function AccountPage() {
               </div>
             </article>
           ))}
+        </div>
+
+        <div className="mt-12">
+          <h2 className="font-display text-3xl font-semibold">Pagos con wallet</h2>
+          <p className="mt-1 text-sm text-obsidian/60">
+            Fondos enviados al contrato{" "}
+            <a href={`${BLOCK_EXPLORER_URL}/address/${CONTRACT_ADDRESS}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-chinampa underline">
+              {CONTRACT_ADDRESS.slice(0, 6)}…{CONTRACT_ADDRESS.slice(-4)} <ExternalLink size={13} />
+            </a>{" "}
+            en {CHAIN_LABEL}.
+          </p>
+
+          {cryptoOrders.length === 0 ? (
+            <p className="mt-6 rounded-lg border border-dashed border-obsidian/20 p-6 text-center text-obsidian/55">
+              Aún no tienes pagos con wallet.
+            </p>
+          ) : (
+            <div className="mt-6 space-y-4">
+              {cryptoOrders.map((order) => (
+                <article key={order.id} className="rounded-lg border border-obsidian/10 bg-white p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-display text-xl font-semibold">{order.excursionName}</h3>
+                      <p className="mt-1 font-mono text-xs text-obsidian/50">{order.orderCode}</p>
+                    </div>
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                        order.status === "REFUNDED"
+                          ? "bg-jacaranda/15 text-jacaranda"
+                          : order.status === "REFUND_REQUESTED"
+                            ? "bg-maiz/25 text-obsidian"
+                            : "bg-chinampa/15 text-chinampa"
+                      }`}
+                    >
+                      {order.status === "REFUNDED" ? "Reembolsado" : order.status === "REFUND_REQUESTED" ? "Reembolso solicitado" : "Pagado"}
+                    </span>
+                  </div>
+                  <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+                    <div>
+                      <dt className="text-obsidian/55">Personas</dt>
+                      <dd className="font-semibold">{order.numberOfPeople}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-obsidian/55">Total</dt>
+                      <dd className="font-semibold">
+                        {formatMoney(order.totalMxn)}
+                        {order.cryptoAmount ? ` · ${order.cryptoAmount} ETH` : ""}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-obsidian/55">Pago on-chain</dt>
+                      <dd>
+                        {order.txHash ? (
+                          <a href={txExplorerUrl(order.txHash)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-chinampa underline">
+                            Ver tx <ExternalLink size={13} />
+                          </a>
+                        ) : (
+                          "—"
+                        )}
+                      </dd>
+                    </div>
+                  </dl>
+                  <div className="mt-4 border-t border-obsidian/10 pt-4">
+                    {order.status === "REFUNDED" ? (
+                      <div className="flex flex-wrap items-center gap-3 text-sm">
+                        <span className="font-semibold text-jacaranda">Reembolsado a tu wallet</span>
+                        {order.refundTxHash && (
+                          <a href={txExplorerUrl(order.refundTxHash)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-chinampa underline">
+                            Ver reembolso <ExternalLink size={14} />
+                          </a>
+                        )}
+                      </div>
+                    ) : (
+                      <RequestRefundButton orderCode={order.orderCode} requested={order.status === "REFUND_REQUESTED"} />
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
       </section>
     </main>

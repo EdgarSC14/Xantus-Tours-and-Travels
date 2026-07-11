@@ -60,7 +60,8 @@ function normalizeText(value: string): string {
 }
 
 function inferExcursionImage(row: ActivityRow): string | null {
-  if (slugImageMap[row.slug]) return slugImageMap[row.slug];
+  const mappedBySlug = slugImageMap[row.slug];
+  if (mappedBySlug) return mappedBySlug;
 
   const haystack = normalizeText(`${row.slug} ${row.name} ${row.category} ${row.short_description}`);
 
