@@ -3,8 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "hardhat build",
-    "test": "hardhat test"
+    "build": "hardhat compile",
+    "test": "hardhat test",
+    "deploy:baseSepolia": "hardhat run scripts/deploy.ts --network baseSepolia",
+    "deploy:arbitrumSepolia": "hardhat run scripts/deploy.ts --network arbitrumSepolia"
   },
   "dependencies": {
     "@openzeppelin/contracts": "^5.1.0"
@@ -12,6 +14,8 @@
   "devDependencies": {
     "@nomicfoundation/hardhat-chai-matchers": "^2.0.8",
     "@nomicfoundation/hardhat-ethers": "^3.0.8",
+    "chai": "^4.5.0",
+    "dotenv": "^16.4.7",
     "hardhat": "^2.26.0",
     "ts-node": "^10.9.2",
     "typescript": "^5.7.2"

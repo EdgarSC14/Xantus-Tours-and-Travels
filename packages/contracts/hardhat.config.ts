@@ -1,6 +1,9 @@
+import { config as loadEnv } from "dotenv";
 import "@nomicfoundation/hardhat-ethers";
 import "@nomicfoundation/hardhat-chai-matchers";
 import type { HardhatUserConfig } from "hardhat/config";
+
+loadEnv({ path: [".env", "../../.env"] });
 
 const config: HardhatUserConfig = {
   solidity: {
@@ -14,7 +17,13 @@ const config: HardhatUserConfig = {
   },
   networks: {
     baseSepolia: {
-      url: process.env.BLOCKCHAIN_RPC_URL ?? "",
+      url: process.env.BLOCKCHAIN_RPC_URL || "https://sepolia.base.org",
+      chainId: 84532,
+      accounts: process.env.BLOCKCHAIN_PRIVATE_KEY ? [process.env.BLOCKCHAIN_PRIVATE_KEY] : []
+    },
+    arbitrumSepolia: {
+      url: process.env.BLOCKCHAIN_RPC_URL || "https://sepolia-rollup.arbitrum.io/rpc",
+      chainId: 421614,
       accounts: process.env.BLOCKCHAIN_PRIVATE_KEY ? [process.env.BLOCKCHAIN_PRIVATE_KEY] : []
     }
   }
