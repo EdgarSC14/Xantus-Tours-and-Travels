@@ -1,0 +1,16 @@
+{
+  "name": "xantus-tours",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev": "pnpm --filter @xantus/web dev",
+    "build": "pnpm --filter @xantus/web build",
+    "lint": "pnpm --filter @xantus/web lint",
+    "test": "pnpm --filter @xantus/contracts test",
+    "typecheck": "pnpm --filter @xantus/web typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}
