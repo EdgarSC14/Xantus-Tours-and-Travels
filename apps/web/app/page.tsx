@@ -2,12 +2,15 @@ import Link from "next/link";
 import { ArrowRight, CloudRain, ShieldCheck, WalletCards } from "lucide-react";
 import { ActivityCard } from "@/components/ActivityCard";
 import { Header } from "@/components/Header";
+import { LiveWeatherCard } from "@/components/LiveWeatherCard";
 import { getRecommendedActivities } from "@/lib/activities";
 import { getWeather } from "@/lib/weather";
 
 export default async function HomePage() {
   const weather = await getWeather();
-  const activities = (await getRecommendedActivities(weather)).slice(0, 3);
+  const activities = (await getRecommendedActivities(weather))
+    .filter((activity) => ["HIGHLY_RECOMMENDED", "RECOMMENDED"].includes(activity.recommendation))
+    .slice(0, 3);
 
   return (
     <main>
@@ -32,30 +35,7 @@ export default async function HomePage() {
               </Link>
             </div>
           </div>
-          <aside className="self-end rounded-lg bg-white/92 p-5 text-obsidian shadow-soft backdrop-blur">
-            <p className="font-mono text-xs uppercase text-obsidian/55">Clima actual</p>
-            <div className="mt-3 flex items-end justify-between gap-4">
-              <div>
-                <p className="font-display text-6xl font-semibold">{weather.temperature}°</p>
-                <p className="text-obsidian/72">{weather.condition}</p>
-              </div>
-              <CloudRain aria-hidden="true" size={54} className="text-jacaranda" />
-            </div>
-            <dl className="mt-6 grid grid-cols-3 gap-3 text-sm">
-              <div className="rounded bg-cantera/60 p-3">
-                <dt className="text-obsidian/55">Lluvia</dt>
-                <dd className="font-semibold">{weather.rainProbability}%</dd>
-              </div>
-              <div className="rounded bg-cantera/60 p-3">
-                <dt className="text-obsidian/55">Viento</dt>
-                <dd className="font-semibold">{weather.windSpeed} km/h</dd>
-              </div>
-              <div className="rounded bg-cantera/60 p-3">
-                <dt className="text-obsidian/55">UV</dt>
-                <dd className="font-semibold">{weather.uvIndex}</dd>
-              </div>
-            </dl>
-          </aside>
+          <LiveWeatherCard initialWeather={weather} />
         </div>
       </section>
 
@@ -63,7 +43,7 @@ export default async function HomePage() {
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="font-mono text-xs uppercase text-chinampa">Recomendadas ahora</p>
-            <h2 className="mt-2 font-display text-4xl font-semibold">Experiencias compatibles con la tarde</h2>
+            <h2 className="mt-2 font-display text-4xl font-semibold">Experiencias por temporada de la Ciudad de México</h2>
           </div>
           <Link href="/actividades" className="inline-flex items-center gap-2 font-semibold text-chinampa">
             Catálogo completo
@@ -72,7 +52,7 @@ export default async function HomePage() {
         </div>
         <div className="mt-8 grid gap-6 md:grid-cols-3">
           {activities.map((activity) => (
-            <ActivityCard key={activity.id} activity={activity} />
+            <ActivityCard key={activity.id} activity={activity} showRecommendationBadge={false} />
           ))}
         </div>
       </section>

@@ -6,10 +6,12 @@ type ActivityRow = {
   slug: string;
   name: string;
   category: string;
+  state: string;
   borough: string;
   short_description: string;
   price_per_person: number;
   duration_minutes: number;
+  maximum_capacity: number;
   environment: ActivityEnvironment;
   average_rating: number;
   image_url: string | null;
@@ -24,8 +26,24 @@ type ActivityRow = {
   weather_tags: string;
 };
 
-export async function getActivities(): Promise<Activity[]> {
+type ActivityFilters = {
+  state?: string;
+  people?: number;
+};
+
+export async function getActivities(filters: ActivityFilters = {}): Promise<Activity[]> {
   const client = db();
+  const where = ["a.status = 'PUBLISHED'"];
+  const args: Array<string | number> = [];
+  if (filters.state) {
+    where.push("a.state = ?");
+    args.push(filters.state);
+  }
+  if (filters.people) {
+    where.push("a.maximum_capacity >= ?");
+    args.push(filters.people);
+  }
+
   const result = await client.execute({
     sql: `
       SELECT
@@ -33,10 +51,12 @@ export async function getActivities(): Promise<Activity[]> {
         a.slug,
         a.name,
         c.name AS category,
+        a.state,
         a.borough,
         a.short_description,
         a.price_per_person,
         a.duration_minutes,
+        a.maximum_capacity,
         a.environment,
         a.average_rating,
         i.image_url,
@@ -60,17 +80,17 @@ export async function getActivities(): Promise<Activity[]> {
         ORDER BY start_datetime
         LIMIT 1
       )
-      WHERE a.status = 'PUBLISHED'
+      WHERE ${where.join(" AND ")}
       ORDER BY a.created_at
     `,
-    args: []
+    args
   });
 
   return result.rows.map((row) => toActivity(row as unknown as ActivityRow));
 }
 
-export async function getRecommendedActivities(weather: WeatherSnapshot): Promise<ScoredActivity[]> {
-  return recommendedActivities(await getActivities(), weather);
+export async function getRecommendedActivities(weather: WeatherSnapshot, filters: ActivityFilters = {}): Promise<ScoredActivity[]> {
+  return recommendedActivities(await getActivities(filters), weather);
 }
 
 export async function getActivityPrice(activityId: string): Promise<number | null> {
@@ -88,10 +108,12 @@ function toActivity(row: ActivityRow): Activity {
     slug: row.slug,
     name: row.name,
     category: row.category,
+    state: row.state,
     borough: row.borough,
     shortDescription: row.short_description,
     pricePerPerson: row.price_per_person,
     durationMinutes: row.duration_minutes,
+    maximumCapacity: row.maximum_capacity,
     environment: row.environment,
     rating: row.average_rating,
     imageUrl: row.image_url ?? "",

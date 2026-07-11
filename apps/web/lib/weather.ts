@@ -1,7 +1,7 @@
 import type { WeatherSnapshot } from "@xantus/shared";
 import { db } from "@/lib/db";
+import { getLocation, type LocationKey } from "@/lib/locations";
 
-const CDMX = { latitude: 19.4326, longitude: -99.1332 };
 const timezone = "America/Mexico_City";
 
 type OpenMeteoResponse = {
@@ -37,45 +37,46 @@ export function todayCdmx() {
   }).format(new Date());
 }
 
-export async function getWeather(date = todayCdmx()): Promise<WeatherSnapshot> {
-  const cached = await readCachedWeather(date);
+export async function getWeather(date = todayCdmx(), forceRefresh = false, locationKey: LocationKey | string = "ciudad-de-mexico"): Promise<WeatherSnapshot> {
+  const location = getLocation(locationKey);
+  const cached = forceRefresh ? null : await readCachedWeather(date, location.key);
   if (cached) return cached;
 
-  const weather = await fetchOpenMeteoWeather(date);
+  const weather = await fetchOpenMeteoWeather(date, forceRefresh, location);
   await db().execute({
     sql: `
       INSERT INTO weather_cache (id, location_key, forecast_date, weather_data, expires_at)
-      VALUES (?, 'cdmx', ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?)
       ON CONFLICT(location_key, forecast_date) DO UPDATE SET
         weather_data = excluded.weather_data,
         expires_at = excluded.expires_at,
         updated_at = CURRENT_TIMESTAMP
     `,
-    args: [`weather_cdmx_${date}`, date, JSON.stringify(weather), expiresAt(date)]
+    args: [`weather_${location.key}_${date}`, location.key, date, JSON.stringify(weather), expiresAt(date)]
   });
 
   return weather;
 }
 
-async function readCachedWeather(date: string): Promise<WeatherSnapshot | null> {
+async function readCachedWeather(date: string, locationKey: string): Promise<WeatherSnapshot | null> {
   const result = await db().execute({
     sql: `
       SELECT weather_data
       FROM weather_cache
-      WHERE location_key = 'cdmx' AND forecast_date = ? AND expires_at > CURRENT_TIMESTAMP
+      WHERE location_key = ? AND forecast_date = ? AND expires_at > CURRENT_TIMESTAMP
       LIMIT 1
     `,
-    args: [date]
+    args: [locationKey, date]
   });
   const data = result.rows[0]?.weather_data;
   return typeof data === "string" ? (JSON.parse(data) as WeatherSnapshot) : null;
 }
 
-async function fetchOpenMeteoWeather(date: string): Promise<WeatherSnapshot> {
+async function fetchOpenMeteoWeather(date: string, forceRefresh: boolean, location: ReturnType<typeof getLocation>): Promise<WeatherSnapshot> {
   const url = new URL("https://api.open-meteo.com/v1/forecast");
   url.search = new URLSearchParams({
-    latitude: String(CDMX.latitude),
-    longitude: String(CDMX.longitude),
+    latitude: String(location.latitude),
+    longitude: String(location.longitude),
     timezone,
     forecast_days: "16",
     current: "temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m",
@@ -83,7 +84,7 @@ async function fetchOpenMeteoWeather(date: string): Promise<WeatherSnapshot> {
     daily: "weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,precipitation_probability_max,wind_speed_10m_max,uv_index_max"
   }).toString();
 
-  const response = await fetch(url, { next: { revalidate: 900 } });
+  const response = await fetch(url, forceRefresh ? { cache: "no-store" } : { next: { revalidate: 900 } });
   if (!response.ok) throw new Error("Open-Meteo no respondió");
 
   const data = (await response.json()) as OpenMeteoResponse;

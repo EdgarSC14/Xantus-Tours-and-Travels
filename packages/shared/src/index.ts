@@ -34,10 +34,12 @@ export interface Activity {
   slug: string;
   name: string;
   category: string;
+  state: string;
   borough: string;
   shortDescription: string;
   pricePerPerson: number;
   durationMinutes: number;
+  maximumCapacity: number;
   environment: ActivityEnvironment;
   rating: number;
   imageUrl: string;

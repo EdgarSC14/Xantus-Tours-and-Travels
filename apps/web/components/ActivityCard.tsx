@@ -11,7 +11,7 @@ const badgeStyle: Record<ScoredActivity["recommendation"], string> = {
   WEATHER_WARNING: "bg-jacaranda text-white"
 };
 
-export function ActivityCard({ activity }: { activity: ScoredActivity }) {
+export function ActivityCard({ activity, showRecommendationBadge = true }: { activity: ScoredActivity; showRecommendationBadge?: boolean }) {
   return (
     <article className="overflow-hidden rounded-lg border border-obsidian/10 bg-white shadow-soft">
       <div className="relative aspect-[4/3]">
@@ -22,9 +22,11 @@ export function ActivityCard({ activity }: { activity: ScoredActivity }) {
           sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
           className="object-cover"
         />
-        <span className={`absolute left-3 top-3 rounded px-3 py-1 text-xs font-bold ${badgeStyle[activity.recommendation]}`}>
-          {activity.recommendationLabel}
-        </span>
+        {showRecommendationBadge && (
+          <span className={`absolute left-3 top-3 rounded px-3 py-1 text-xs font-bold ${badgeStyle[activity.recommendation]}`}>
+            {activity.recommendationLabel}
+          </span>
+        )}
       </div>
       <div className="space-y-4 p-5">
         <div>

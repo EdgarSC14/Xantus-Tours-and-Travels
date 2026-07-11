@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS activities (
   slug TEXT NOT NULL UNIQUE,
   short_description TEXT NOT NULL,
   description TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'ciudad-de-mexico',
   address TEXT NOT NULL,
   borough TEXT NOT NULL,
   latitude REAL NOT NULL,
