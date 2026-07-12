@@ -15,12 +15,13 @@ export default async function RefundsAdminPage() {
 
   const requests = await getRefundRequests();
   const pending = requests.filter((request) => request.status === "REFUND_REQUESTED");
+  const backHref = user.role === "ADMIN" ? "/admin/operaciones" : "/cuenta";
 
   return (
     <main>
       <Header />
       <section className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-        <Link href="/cuenta" className="inline-flex items-center gap-1 text-sm font-semibold text-chinampa">
+        <Link href={backHref} className="inline-flex items-center gap-1 text-sm font-semibold text-chinampa">
           <ArrowLeft size={16} /> Volver al panel
         </Link>
         <p className="mt-4 font-mono text-xs uppercase text-chinampa">Operador · Reembolsos</p>

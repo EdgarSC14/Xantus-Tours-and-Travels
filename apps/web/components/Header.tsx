@@ -9,7 +9,8 @@ const navItems: Array<readonly [string, string]> = [
 
 export async function Header() {
   const role = await getSessionRole();
-  const accountHref = role === "PROVIDER" ? "/proveedor" : role === "TOURIST" ? "/cuenta" : "/login";
+  const accountHref =
+    role === "ADMIN" ? "/admin" : role === "PROVIDER" ? "/proveedor" : role === "TOURIST" ? "/cuenta" : "/login";
 
   return (
     <header className="sticky top-0 z-20 border-b border-obsidian/10 bg-white/78 backdrop-blur-xl">

@@ -21,7 +21,8 @@ export async function POST(request: NextRequest) {
     return response;
   }
 
-  const response = NextResponse.redirect(new URL("/cuenta", request.url), 303);
+  const destination = user.role === "ADMIN" ? "/admin" : user.role === "PROVIDER" ? "/proveedor" : "/cuenta";
+  const response = NextResponse.redirect(new URL(destination, request.url), 303);
   response.cookies.set("xantus_user_id", user.id, {
     httpOnly: true,
     sameSite: "lax",

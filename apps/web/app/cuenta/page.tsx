@@ -3,7 +3,9 @@ import { redirect } from "next/navigation";
 import { Bell, CalendarPlus, CircleDollarSign, ClipboardCheck, CreditCard, ExternalLink, Heart, Plus, RotateCcw, TicketCheck } from "lucide-react";
 import { Header } from "@/components/Header";
 import { RequestRefundButton } from "@/components/RequestRefundButton";
+import { TouristOrderActions } from "@/components/TouristOrderActions";
 import { ScrollReveal } from "@/components/ScrollReveal";
+import { OrderStatusBadge } from "@/components/admin/OrderStatusBadge";
 import { getCardOrders, getCryptoOrders, getProviderStats, getTouristItems } from "@/lib/dashboard";
 import { BLOCK_EXPLORER_URL, CHAIN_LABEL, CONTRACT_ADDRESS, txExplorerUrl } from "@/lib/crypto";
 import { formatMoney } from "@/lib/format";
@@ -14,6 +16,7 @@ const itemIcons = [<TicketCheck key="ticket" />, <CreditCard key="card" />, <Hea
 export default async function AccountPage() {
   const user = await getSessionUser();
   if (!user) redirect("/login");
+  if (user.role === "ADMIN") redirect("/admin");
 
   if (user.role === "PROVIDER") {
     const providerStats = await getProviderStats(user.id);
@@ -100,13 +103,7 @@ export default async function AccountPage() {
                       <h3 className="font-display text-xl font-semibold">{order.excursionName}</h3>
                       <p className="mt-1 font-mono text-xs text-obsidian/50">{order.orderCode}</p>
                     </div>
-                    <span
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                        order.status === "PAID" ? "bg-chinampa/15 text-chinampa" : "bg-maiz/25 text-obsidian"
-                      }`}
-                    >
-                      {order.status === "PAID" ? "Pagado" : "Pendiente"}
-                    </span>
+                    <OrderStatusBadge status={order.status} />
                   </div>
                   <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
                     <div>
@@ -118,6 +115,11 @@ export default async function AccountPage() {
                       <dd className="font-semibold">{formatMoney(order.totalMxn)}</dd>
                     </div>
                   </dl>
+                  {order.status === "PAID" || order.status === "CONFIRMED" || order.status === "CANCEL_REQUESTED" || order.status === "RESCHEDULE_REQUESTED" ? (
+                    <div className="mt-4 border-t border-obsidian/10 pt-4">
+                      <TouristOrderActions orderCode={order.orderCode} status={order.status} slotDate={order.slotDate} />
+                    </div>
+                  ) : null}
                 </article>
               ))}
             </div>
@@ -147,17 +149,7 @@ export default async function AccountPage() {
                       <h3 className="font-display text-xl font-semibold">{order.excursionName}</h3>
                       <p className="mt-1 font-mono text-xs text-obsidian/50">{order.orderCode}</p>
                     </div>
-                    <span
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                        order.status === "REFUNDED"
-                          ? "bg-jacaranda/15 text-jacaranda"
-                          : order.status === "REFUND_REQUESTED"
-                            ? "bg-maiz/25 text-obsidian"
-                            : "bg-chinampa/15 text-chinampa"
-                      }`}
-                    >
-                      {order.status === "REFUNDED" ? "Reembolsado" : order.status === "REFUND_REQUESTED" ? "Reembolso solicitado" : "Pagado"}
-                    </span>
+                    <OrderStatusBadge status={order.status} />
                   </div>
                   <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
                     <div>
@@ -184,7 +176,7 @@ export default async function AccountPage() {
                       </dd>
                     </div>
                   </dl>
-                  <div className="mt-4 border-t border-obsidian/10 pt-4">
+                  <div className="mt-4 border-t border-obsidian/10 pt-4 space-y-4">
                     {order.status === "REFUNDED" ? (
                       <div className="flex flex-wrap items-center gap-3 text-sm">
                         <span className="font-semibold text-jacaranda">Reembolsado a tu wallet</span>
@@ -195,7 +187,15 @@ export default async function AccountPage() {
                         )}
                       </div>
                     ) : (
-                      <RequestRefundButton orderCode={order.orderCode} requested={order.status === "REFUND_REQUESTED"} />
+                      <>
+                        {(order.status === "PAID" || order.status === "CONFIRMED") && (
+                          <RequestRefundButton orderCode={order.orderCode} requested={false} />
+                        )}
+                        {order.status === "REFUND_REQUESTED" && (
+                          <p className="text-sm font-semibold text-tezontle">Reembolso solicitado — en revisión</p>
+                        )}
+                        <TouristOrderActions orderCode={order.orderCode} status={order.status} slotDate={order.slotDate} />
+                      </>
                     )}
                   </div>
                 </article>

@@ -47,6 +47,7 @@ export type CryptoOrder = {
   refundTxHash: string | null;
   status: string;
   chainId: number | null;
+  slotDate: string | null;
   createdAt: string;
 };
 
@@ -55,7 +56,7 @@ export async function getCardOrders(userId: string): Promise<CryptoOrder[]> {
     sql: `
       SELECT
         o.id, o.order_code, e.name AS excursion_name, o.number_of_people, o.total,
-        o.status, o.created_at, o.stripe_session_id
+        o.status, o.created_at, o.stripe_session_id, o.slot_date
       FROM excursion_orders o
       JOIN excursions e ON e.id = o.excursion_id
       WHERE o.tourist_id = ? AND o.payment_method = 'CARD'
@@ -76,6 +77,7 @@ export async function getCardOrders(userId: string): Promise<CryptoOrder[]> {
     refundTxHash: null,
     status: String(row.status),
     chainId: null,
+    slotDate: row.slot_date == null ? null : String(row.slot_date),
     createdAt: String(row.created_at)
   }));
 }
@@ -86,7 +88,7 @@ export async function getCryptoOrders(userId: string): Promise<CryptoOrder[]> {
       SELECT
         o.id, o.order_code, e.name AS excursion_name, o.number_of_people, o.total,
         o.crypto_amount, o.wallet_address, o.payment_tx_hash, o.refund_tx_hash,
-        o.status, o.chain_id, o.created_at
+        o.status, o.chain_id, o.created_at, o.slot_date
       FROM excursion_orders o
       JOIN excursions e ON e.id = o.excursion_id
       WHERE o.tourist_id = ? AND o.payment_method = 'CRYPTO'
@@ -107,6 +109,7 @@ export async function getCryptoOrders(userId: string): Promise<CryptoOrder[]> {
     refundTxHash: row.refund_tx_hash == null ? null : String(row.refund_tx_hash),
     status: String(row.status),
     chainId: row.chain_id == null ? null : Number(row.chain_id),
+    slotDate: row.slot_date == null ? null : String(row.slot_date),
     createdAt: String(row.created_at)
   }));
 }
@@ -144,6 +147,7 @@ export async function getRefundRequests(): Promise<RefundRequest[]> {
     refundTxHash: row.refund_tx_hash == null ? null : String(row.refund_tx_hash),
     status: String(row.status),
     chainId: row.chain_id == null ? null : Number(row.chain_id),
+    slotDate: null,
     createdAt: String(row.created_at),
     touristName: String(row.tourist_name),
     touristEmail: String(row.tourist_email)
