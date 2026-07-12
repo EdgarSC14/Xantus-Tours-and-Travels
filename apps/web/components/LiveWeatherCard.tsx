@@ -30,28 +30,30 @@ export function LiveWeatherCard({ initialWeather }: { initialWeather: WeatherSna
   }, []);
 
   return (
-    <aside className="self-end rounded-lg bg-white/92 p-5 text-obsidian shadow-soft backdrop-blur" aria-live="polite">
+    <aside className="glass-panel self-end rounded-lg p-5 text-obsidian" aria-live="polite">
       <div className="flex items-center justify-between gap-3">
-        <p className="font-mono text-xs uppercase text-obsidian/55">Clima actual</p>
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-obsidian/55">Clima actual</p>
         <p className="font-mono text-[0.68rem] uppercase text-obsidian/45">{updatedAt}</p>
       </div>
       <div className="mt-3 flex items-end justify-between gap-4">
         <div>
-          <p className="font-display text-6xl font-semibold">{weather.temperature}°</p>
+          <p className="font-display text-7xl font-semibold leading-none tracking-tight">{weather.temperature}°</p>
           <p className="text-obsidian/72">{weather.condition}</p>
         </div>
-        <CloudRain aria-hidden="true" size={54} className="text-jacaranda" />
+        <div className="grid size-16 place-items-center rounded bg-jacaranda/12 text-jacaranda">
+          <CloudRain aria-hidden="true" size={42} />
+        </div>
       </div>
       <dl className="mt-6 grid grid-cols-3 gap-3 text-sm">
-        <div className="rounded bg-cantera/60 p-3">
+        <div className="rounded bg-white/58 p-3">
           <dt className="text-obsidian/55">Lluvia</dt>
           <dd className="font-semibold">{weather.rainProbability}%</dd>
         </div>
-        <div className="rounded bg-cantera/60 p-3">
+        <div className="rounded bg-white/58 p-3">
           <dt className="text-obsidian/55">Viento</dt>
           <dd className="font-semibold">{weather.windSpeed} km/h</dd>
         </div>
-        <div className="rounded bg-cantera/60 p-3">
+        <div className="rounded bg-white/58 p-3">
           <dt className="text-obsidian/55">UV</dt>
           <dd className="font-semibold">{weather.uvIndex}</dd>
         </div>

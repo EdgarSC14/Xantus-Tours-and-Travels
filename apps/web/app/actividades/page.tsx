@@ -17,10 +17,10 @@ export default async function ActivitiesPage({ searchParams }: { searchParams?: 
     return (
       <main>
         <Header />
-        <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-          <ScrollReveal>
-            <p className="font-mono text-xs uppercase text-chinampa">Panel proveedor</p>
-            <h1 className="mt-2 font-display text-4xl font-semibold">Tus actividades publicadas</h1>
+      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <ScrollReveal>
+            <p className="font-mono text-xs uppercase tracking-[0.22em] text-chinampa">Panel proveedor</p>
+            <h1 className="mt-2 font-display text-5xl font-semibold leading-none tracking-tight">Tus actividades publicadas</h1>
             <p className="mt-3 max-w-2xl text-obsidian/70">Sin filtros. Aquí solo ves lo que ofreces a turistas.</p>
           </ScrollReveal>
           <div className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
@@ -30,7 +30,7 @@ export default async function ActivitiesPage({ searchParams }: { searchParams?: 
               </ScrollReveal>
             ))}
           </div>
-          {activities.length === 0 && <p className="mt-8 rounded bg-white p-5 text-obsidian/70">No tienes actividades asignadas.</p>}
+          {activities.length === 0 && <p className="quiet-card mt-8 rounded-lg p-5 text-obsidian/70">No tienes actividades asignadas.</p>}
         </section>
       </main>
     );
@@ -62,13 +62,13 @@ export default async function ActivitiesPage({ searchParams }: { searchParams?: 
   return (
     <main>
       <Header />
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
+      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="grid gap-8 lg:grid-cols-[300px_1fr]">
           <ScrollReveal>
-            <aside className="h-fit rounded-lg border border-obsidian/10 bg-white/92 p-5 shadow-soft backdrop-blur">
-            <p className="font-mono text-xs uppercase text-obsidian/55">Filtros</p>
+            <aside className="glass-panel h-fit rounded-lg p-5 lg:sticky lg:top-24">
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-obsidian/55">Filtros</p>
             <CatalogFilters date={date} state={location.key} people={people} minDate={todayCdmx()} locations={locations} />
-            <div className="mt-6 rounded bg-cantera/70 p-4 text-sm">
+            <div className="mt-6 rounded bg-white/58 p-4 text-sm">
               <p className="text-xs font-semibold uppercase text-obsidian/55">{location.label}</p>
               <p className="font-semibold">{weather.condition}</p>
               <p className="mt-1 text-obsidian/65">
@@ -79,8 +79,8 @@ export default async function ActivitiesPage({ searchParams }: { searchParams?: 
           </ScrollReveal>
           <div>
             <ScrollReveal>
-              <p className="font-mono text-xs uppercase text-chinampa">Temporada: {season}</p>
-              <h1 className="mt-2 font-display text-4xl font-semibold">Actividades disponibles en {season}</h1>
+              <p className="font-mono text-xs uppercase tracking-[0.22em] text-chinampa">Temporada: {season}</p>
+              <h1 className="mt-3 max-w-4xl font-display text-5xl font-semibold leading-none tracking-tight">Actividades disponibles en {season}</h1>
               <p className="mt-3 max-w-2xl text-obsidian/70">
                 {seasonDescription(seasonKey)} Ordenadas por temporada y compatibilidad climática para la fecha seleccionada.
               </p>
@@ -92,7 +92,7 @@ export default async function ActivitiesPage({ searchParams }: { searchParams?: 
                 </ScrollReveal>
               ))}
             </div>
-            {activities.length === 0 && <p className="mt-8 rounded bg-white p-5 text-obsidian/70">No hay actividades recomendadas para esos filtros.</p>}
+            {activities.length === 0 && <p className="quiet-card mt-8 rounded-lg p-5 text-obsidian/70">No hay actividades recomendadas para esos filtros.</p>}
           </div>
         </div>
       </section>

@@ -48,7 +48,8 @@ function parseInitial(value?: string): Slot[] {
 
 function formatDate(dateStr: string): string {
   const [year, month, day] = dateStr.split("-").map(Number);
-  return `${day} ${MONTHS_SHORT[month - 1]} ${year}`;
+  if (!year || !month || !day) return dateStr;
+  return `${day} ${MONTHS_SHORT[month - 1] ?? ""} ${year}`;
 }
 
 export function DateSlotsPicker({ name, defaultValue }: { name: string; defaultValue?: string }) {

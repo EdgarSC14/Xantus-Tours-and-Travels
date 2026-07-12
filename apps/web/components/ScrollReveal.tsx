@@ -11,6 +11,7 @@ export function ScrollReveal({
   className?: string;
   delay?: number;
 }) {
+  const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -18,9 +19,15 @@ export function ScrollReveal({
     const node = ref.current;
     if (!node) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setMounted(true);
       setVisible(true);
       return;
     }
+
+    const rect = node.getBoundingClientRect();
+    const inInitialView = rect.top < window.innerHeight && rect.bottom > 0;
+    setVisible(inInitialView);
+    setMounted(true);
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -39,7 +46,7 @@ export function ScrollReveal({
   }, []);
 
   return (
-    <div ref={ref} className={`reveal ${visible ? "reveal-in" : ""} ${className}`} style={{ transitionDelay: `${delay}ms` }}>
+    <div ref={ref} className={`reveal ${!mounted || visible ? "reveal-in" : ""} ${className}`} style={{ transitionDelay: `${delay}ms` }}>
       {children}
     </div>
   );

@@ -13,17 +13,18 @@ export default async function AsistentePage() {
   return (
     <main>
       <Header />
-      <section className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-2 text-chinampa">
-          <Sparkles size={20} />
-          <p className="font-mono text-xs uppercase tracking-[0.18em]">Asistente IA</p>
-        </div>
-        <h1 className="mt-2 font-display text-4xl font-semibold">Tu guía de viajes Xantus</h1>
-        <p className="mt-2 max-w-2xl leading-7 text-obsidian/70">
-          Pregunta por actividades según el día y el clima, resuelve dudas de reservas y pagos, y encuentra la excursión
-          ideal para tu perfil. Solo respondo sobre Xantus Tours and Travels.
-        </p>
-        <div className="mt-6">
+      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+        <div className="assistant-shell">
+          <div>
+            <div className="flex items-center gap-2 text-chinampa">
+              <Sparkles size={20} />
+              <p className="font-mono text-xs uppercase tracking-[0.22em]">Asistente IA</p>
+            </div>
+            <h1 className="mt-3 font-display text-5xl font-semibold leading-none tracking-tight sm:text-6xl">Tu guía de viajes Xantus</h1>
+            <p className="mt-4 max-w-xl text-lg leading-8 text-obsidian/70">
+              Pregunta por actividades según día, clima, reservas y pagos. El asistente responde solo con información de Xantus.
+            </p>
+          </div>
           <AsistenteChat isTourist={role === "TOURIST"} />
         </div>
       </section>

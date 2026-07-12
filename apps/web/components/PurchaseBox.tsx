@@ -38,7 +38,7 @@ const MONTHS_SHORT = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "s
 function formatSlotDate(dateStr: string): string {
   const [year, month, day] = dateStr.split("-").map(Number);
   if (!year || !month || !day) return dateStr;
-  return `${day} ${MONTHS_SHORT[month - 1]} ${year}`;
+  return `${day} ${MONTHS_SHORT[month - 1] ?? ""} ${year}`;
 }
 
 export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxPeople, isLoggedIn, accountName = "", accountAge = null, slots = [] }: Props) {
@@ -232,11 +232,11 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
 
   if (!isLoggedIn) {
     return (
-      <aside className="h-fit rounded-lg border border-obsidian/10 bg-white p-6">
-        <p className="font-mono text-xs uppercase text-obsidian/55">Comprar excursión</p>
-        <p className="mt-2 font-display text-4xl font-semibold">{formatMoney(pricePerPerson)}</p>
+      <aside className="glass-panel h-fit rounded-lg p-6 lg:sticky lg:top-24">
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-obsidian/55">Comprar excursión</p>
+        <p className="mt-2 font-display text-5xl font-semibold leading-none tracking-tight">{formatMoney(pricePerPerson)}</p>
         <p className="text-sm text-obsidian/55">por persona</p>
-        <a href="/login" className="mt-6 block rounded bg-obsidian px-5 py-3 text-center font-semibold text-white">
+        <a href="/login" className="mt-6 block rounded-full bg-obsidian px-5 py-3 text-center font-semibold text-white transition hover:bg-chinampa">
           Inicia sesión para comprar
         </a>
       </aside>
@@ -245,7 +245,7 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
 
   if (success) {
     return (
-      <aside className="h-fit rounded-lg border border-chinampa/30 bg-white p-6">
+      <aside className="glass-panel h-fit rounded-lg border border-chinampa/30 p-6 lg:sticky lg:top-24">
         <div className="flex items-center gap-2 text-chinampa">
           <CheckCircle2 size={22} />
           <p className="font-display text-2xl font-semibold">¡Pago confirmado!</p>
@@ -265,7 +265,7 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
           href={txExplorerUrl(success.txHash)}
           target="_blank"
           rel="noreferrer"
-          className="mt-5 inline-flex items-center gap-2 rounded border border-chinampa px-4 py-2 text-sm font-semibold text-chinampa"
+          className="mt-5 inline-flex items-center gap-2 rounded-full border border-chinampa px-4 py-2 text-sm font-semibold text-chinampa transition hover:bg-chinampa hover:text-white"
         >
           Ver transacción
           <ExternalLink size={16} />
@@ -275,9 +275,9 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
   }
 
   return (
-    <aside className="h-fit rounded-lg border border-obsidian/10 bg-white p-6">
-      <p className="font-mono text-xs uppercase text-obsidian/55">Comprar excursión</p>
-      <p className="mt-2 font-display text-4xl font-semibold">{formatMoney(pricePerPerson)}</p>
+    <aside className="glass-panel h-fit rounded-lg p-6 lg:sticky lg:top-24">
+      <p className="font-mono text-xs uppercase tracking-[0.2em] text-obsidian/55">Comprar excursión</p>
+      <p className="mt-2 font-display text-5xl font-semibold leading-none tracking-tight">{formatMoney(pricePerPerson)}</p>
       <p className="text-sm text-obsidian/55">por persona</p>
 
       {hasSlots && (
@@ -287,7 +287,7 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
             <p className="mt-2 rounded bg-tezontle/10 px-3 py-2 text-sm font-normal text-tezontle">Sin cupos disponibles por ahora.</p>
           ) : (
             <select
-              className="mt-2 w-full rounded border border-obsidian/15 px-3 py-2"
+              className="field-surface mt-2 w-full rounded px-3 py-2.5"
               value={slotDate}
               onChange={(event) => setSlotDate(event.target.value)}
             >
@@ -305,7 +305,7 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
       <label className={`${hasSlots ? "mt-4" : "mt-6"} block text-sm font-semibold`}>
         Personas
         <input
-          className="mt-2 w-full rounded border border-obsidian/15 px-3 py-2 disabled:bg-obsidian/5"
+          className="field-surface mt-2 w-full rounded px-3 py-2.5 disabled:bg-obsidian/5"
           type="number"
           min={minPeople}
           max={peopleCap}
@@ -336,7 +336,7 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
           <button
             type="button"
             onClick={() => setMethod("CARD")}
-            className={`flex items-center justify-center gap-2 rounded border px-3 py-2 text-sm font-semibold ${
+            className={`flex items-center justify-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold transition ${
               method === "CARD" ? "border-obsidian bg-obsidian text-white" : "border-obsidian/15 text-obsidian"
             }`}
           >
@@ -345,7 +345,7 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
           <button
             type="button"
             onClick={() => setMethod("CRYPTO")}
-            className={`flex items-center justify-center gap-2 rounded border px-3 py-2 text-sm font-semibold ${
+            className={`flex items-center justify-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold transition ${
               method === "CRYPTO" ? "border-obsidian bg-obsidian text-white" : "border-obsidian/15 text-obsidian"
             }`}
           >
@@ -368,7 +368,7 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
           <dd>{formatMoney(total)}</dd>
         </div>
         {method === "CRYPTO" && (
-          <div className="mt-2 rounded bg-cantera/50 p-3">
+          <div className="mt-2 rounded bg-white/58 p-3">
             <div className="flex items-center justify-between font-semibold text-chinampa">
               <span>Total en cripto</span>
               <span>{ethPriceMxn ? `${formatEth(ethAmount)} ETH` : "…"}</span>
@@ -398,7 +398,7 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
             type="button"
             onClick={payWithCard}
             disabled={checkingOut || !canPay}
-            className="flex w-full items-center justify-center gap-2 rounded bg-obsidian px-5 py-3 font-semibold text-white disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-obsidian px-5 py-3 font-semibold text-white transition hover:bg-chinampa disabled:opacity-60"
           >
             {checkingOut ? <Loader2 size={18} className="animate-spin" /> : <CreditCard size={18} />}
             {checkingOut ? "Redirigiendo a Stripe…" : `Pagar ${formatMoney(total)} con tarjeta`}
@@ -412,21 +412,21 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
               type="button"
               onClick={connectWallet}
               disabled={connecting}
-              className="flex w-full items-center justify-center gap-2 rounded bg-obsidian px-5 py-3 font-semibold text-white disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-obsidian px-5 py-3 font-semibold text-white transition hover:bg-chinampa disabled:opacity-60"
             >
               {connecting ? <Loader2 size={18} className="animate-spin" /> : <Wallet size={18} />}
               {connecting ? "Conectando…" : "Conectar wallet"}
             </button>
           ) : (
             <>
-              <p className="rounded bg-cantera/50 px-3 py-2 text-center text-xs text-obsidian/70">
+              <p className="rounded bg-white/58 px-3 py-2 text-center text-xs text-obsidian/70">
                 Wallet: <span className="font-mono">{account.slice(0, 6)}…{account.slice(-4)}</span>
               </p>
               <button
                 type="button"
                 onClick={payWithWallet}
                 disabled={paying || !ethPriceMxn || !canPay}
-                className="flex w-full items-center justify-center gap-2 rounded bg-chinampa px-5 py-3 font-semibold text-white disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-chinampa px-5 py-3 font-semibold text-white transition hover:bg-obsidian disabled:opacity-60"
               >
                 {paying ? <Loader2 size={18} className="animate-spin" /> : <Wallet size={18} />}
                 {paying ? "Procesando pago…" : `Pagar ${formatEth(ethAmount)} ETH`}

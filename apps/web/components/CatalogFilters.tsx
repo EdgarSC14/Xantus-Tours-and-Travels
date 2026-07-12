@@ -22,11 +22,11 @@ export function CatalogFilters({
     >
       <label className="block text-sm font-semibold">
         Fecha
-        <input className="mt-2 w-full rounded border border-obsidian/15 px-3 py-2" type="date" name="date" defaultValue={date} min={minDate} />
+        <input className="field-surface mt-2 w-full rounded px-3 py-2.5" type="date" name="date" defaultValue={date} min={minDate} />
       </label>
       <label className="block text-sm font-semibold">
         Estado
-        <select className="mt-2 w-full rounded border border-obsidian/15 px-3 py-2" name="state" defaultValue={state}>
+        <select className="field-surface mt-2 w-full rounded px-3 py-2.5" name="state" defaultValue={state}>
           {locations.map((location) => (
             <option key={location.key} value={location.key}>
               {location.label}
@@ -36,7 +36,7 @@ export function CatalogFilters({
       </label>
       <label className="block text-sm font-semibold">
         Personas
-        <input className="mt-2 w-full rounded border border-obsidian/15 px-3 py-2" type="number" name="people" defaultValue={people} min={1} max={20} />
+        <input className="field-surface mt-2 w-full rounded px-3 py-2.5" type="number" name="people" defaultValue={people} min={1} max={20} />
       </label>
     </form>
   );
