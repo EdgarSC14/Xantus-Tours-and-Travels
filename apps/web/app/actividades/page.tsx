@@ -4,7 +4,7 @@ import { Header } from "@/components/Header";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { getActivities, getRecommendedActivities } from "@/lib/activities";
 import { getLocation, getLocations } from "@/lib/locations";
-import { seasonForDate, seasonLabel } from "@/lib/seasons";
+import { seasonDescription, seasonForDate, seasonLabel, sortActivitiesBySeason } from "@/lib/seasons";
 import { getSessionUser } from "@/lib/session";
 import { getWeather, todayCdmx } from "@/lib/weather";
 
@@ -40,20 +40,24 @@ export default async function ActivitiesPage({ searchParams }: { searchParams?: 
   const [location, locations] = await Promise.all([getLocation(params?.state), getLocations()]);
   const people = Math.max(1, Math.min(20, Number(params?.people ?? 1) || 1));
   const weather = await getWeather(date, false, location);
-  const season = seasonLabel(seasonForDate(date));
-  const activities = (
-    await getRecommendedActivities(
-      weather,
-      { state: location.key, people, date },
-      user?.role === "TOURIST"
-        ? {
-            age: user.age,
-            medicalConditions: user.medicalConditions,
-            physicalCondition: user.physicalCondition
-          }
-        : null
-    )
-  ).filter((activity) => ["HIGHLY_RECOMMENDED", "RECOMMENDED"].includes(activity.recommendation));
+  const seasonKey = seasonForDate(date);
+  const season = seasonLabel(seasonKey);
+  const activities = sortActivitiesBySeason(
+    (
+      await getRecommendedActivities(
+        weather,
+        { state: location.key, people, date },
+        user?.role === "TOURIST"
+          ? {
+              age: user.age,
+              medicalConditions: user.medicalConditions,
+              physicalCondition: user.physicalCondition
+            }
+          : null
+      )
+    ).filter((activity) => ["HIGHLY_RECOMMENDED", "RECOMMENDED", "ACCEPTABLE"].includes(activity.recommendation)),
+    seasonKey
+  );
 
   return (
     <main>
@@ -78,7 +82,7 @@ export default async function ActivitiesPage({ searchParams }: { searchParams?: 
               <p className="font-mono text-xs uppercase text-chinampa">Temporada: {season}</p>
               <h1 className="mt-2 font-display text-4xl font-semibold">Actividades disponibles en {season}</h1>
               <p className="mt-3 max-w-2xl text-obsidian/70">
-                Ordenadas por compatibilidad climática para la fecha seleccionada.
+                {seasonDescription(seasonKey)} Ordenadas por temporada y compatibilidad climática para la fecha seleccionada.
               </p>
             </ScrollReveal>
             <div className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3">

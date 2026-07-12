@@ -23,6 +23,8 @@ export function ActivityCard({
   detailHref?: string;
   detailLabel?: string;
 }) {
+  const href = detailHref ?? (activity.slug ? `/actividades/${activity.slug}` : undefined);
+
   const card = (
     <article className="overflow-hidden rounded-lg border border-obsidian/10 bg-white/95 shadow-soft backdrop-blur transition duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_24px_70px_rgba(15,23,42,0.2)]">
       <div className="relative aspect-[4/3]">
@@ -50,7 +52,7 @@ export function ActivityCard({
           </div>
           <h3 className="mt-2 font-display text-2xl font-semibold leading-tight">{activity.name}</h3>
           <p className="mt-2 line-clamp-3 text-sm leading-6 text-obsidian/70">{activity.shortDescription}</p>
-          {detailHref && <p className="mt-2 text-sm font-semibold text-chinampa">{detailLabel}</p>}
+          {href && <p className="mt-2 text-sm font-semibold text-chinampa">{detailLabel}</p>}
         </div>
         <div className="grid grid-cols-2 gap-3 text-sm text-obsidian/70">
           <span className="inline-flex items-center gap-2">
@@ -76,11 +78,11 @@ export function ActivityCard({
     </article>
   );
 
-  if (!detailHref) return card;
+  if (!href) return card;
 
   return (
     <Link
-      href={detailHref}
+      href={href}
       className="group block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chinampa focus-visible:ring-offset-2"
       aria-label={`Ver toda la información de ${activity.name}`}
     >

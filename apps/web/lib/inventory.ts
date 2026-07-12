@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 
 // Estados de una orden que ocupan un cupo (todo excepto reembolsado).
-export const OCCUPYING_STATUSES = ["PENDING_PAYMENT", "PAID", "CONFIRMED", "REFUND_REQUESTED"] as const;
+export const OCCUPYING_STATUSES = ["PENDING_PAYMENT", "PAID", "PENDING_PARTICIPANT_REVIEW", "PARTIALLY_CONFIRMED", "CONFIRMED", "REFUND_REQUESTED"] as const;
 
 const STATUS_LIST = OCCUPYING_STATUSES.map((status) => `'${status}'`).join(", ");
 

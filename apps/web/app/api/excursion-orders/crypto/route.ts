@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { CAPACITY_GUARD_SQL, excursionHasSlots } from "@/lib/inventory";
 import { getSessionUser } from "@/lib/session";
 import { CHAIN_ID, CONTRACT_ADDRESS, RPC_URL } from "@/lib/crypto";
+import { paidStatusForOrder, saveOrderBooker, saveOrderParticipants, validateBooker, validateParticipants, type BookerInput, type ParticipantInput } from "@/lib/participants";
 
 type Body = {
   excursionId?: number;
@@ -13,6 +14,8 @@ type Body = {
   cryptoAmount?: string;
   orderCode?: string;
   slotDate?: string;
+  participants?: ParticipantInput[];
+  booker?: BookerInput;
 };
 
 async function getReceipt(provider: ethers.JsonRpcProvider, txHash: string) {
@@ -45,6 +48,13 @@ export async function POST(request: NextRequest) {
   if (!Number.isInteger(excursionId) || !Number.isInteger(numberOfPeople) || numberOfPeople < 1) {
     return NextResponse.json({ error: "Datos de reserva inválidos" }, { status: 400 });
   }
+
+  const participants = Array.isArray(body.participants) ? body.participants : [];
+  const participantError = validateParticipants(numberOfPeople, participants);
+  if (participantError) return NextResponse.json({ error: participantError }, { status: 400 });
+  const booker = numberOfPeople > 1 && body.booker ? body.booker : null;
+  const bookerError = numberOfPeople > 1 ? validateBooker(booker) : null;
+  if (bookerError) return NextResponse.json({ error: bookerError }, { status: 400 });
   if (!/^0x[0-9a-fA-F]{64}$/.test(txHash)) {
     return NextResponse.json({ error: "Hash de transacción inválido" }, { status: 400 });
   }
@@ -94,6 +104,7 @@ export async function POST(request: NextRequest) {
   const platformFee = Math.round(subtotal * 0.12);
   const total = subtotal + platformFee;
   const id = crypto.randomUUID();
+  const orderStatus = paidStatusForOrder(numberOfPeople > 1);
 
   const inserted = slotDate
     ? await db().execute({
@@ -103,12 +114,12 @@ export async function POST(request: NextRequest) {
             subtotal, platform_fee, total, currency, payment_method, status,
             payment_tx_hash, wallet_address, crypto_amount, crypto_currency, chain_id, slot_date
           )
-          SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MXN', 'CRYPTO', 'PAID', ?, ?, ?, 'ETH', ?, ?
+          SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MXN', 'CRYPTO', ?, ?, ?, ?, 'ETH', ?, ?
           WHERE ${CAPACITY_GUARD_SQL}
         `,
         args: [
           id, orderCode, user.id, excursionId, numberOfPeople, Number(row.adult_price), subtotal, platformFee, total,
-          txHash, walletAddress, cryptoAmount, CHAIN_ID, slotDate,
+          orderStatus, txHash, walletAddress, cryptoAmount, CHAIN_ID, slotDate,
           excursionId, slotDate, excursionId, slotDate, numberOfPeople
         ]
       })
@@ -118,14 +129,19 @@ export async function POST(request: NextRequest) {
             id, order_code, tourist_id, excursion_id, number_of_people, unit_price,
             subtotal, platform_fee, total, currency, payment_method, status,
             payment_tx_hash, wallet_address, crypto_amount, crypto_currency, chain_id
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'MXN', 'CRYPTO', 'PAID', ?, ?, ?, 'ETH', ?)
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'MXN', 'CRYPTO', ?, ?, ?, ?, 'ETH', ?)
         `,
-        args: [id, orderCode, user.id, excursionId, numberOfPeople, Number(row.adult_price), subtotal, platformFee, total, txHash, walletAddress, cryptoAmount, CHAIN_ID]
+        args: [id, orderCode, user.id, excursionId, numberOfPeople, Number(row.adult_price), subtotal, platformFee, total, orderStatus, txHash, walletAddress, cryptoAmount, CHAIN_ID]
       });
 
   if (slotDate && inserted.rowsAffected !== 1) {
     return NextResponse.json({ error: "Ya no hay cupo disponible para esa fecha. Contacta a soporte con tu comprobante." }, { status: 409 });
   }
 
-  return NextResponse.json({ ok: true, orderCode, txHash, total });
+  if (numberOfPeople > 1) {
+    if (booker) await saveOrderBooker(id, booker);
+    await saveOrderParticipants(id, participants);
+  }
+
+  return NextResponse.json({ ok: true, orderCode, txHash, total, status: orderStatus });
 }

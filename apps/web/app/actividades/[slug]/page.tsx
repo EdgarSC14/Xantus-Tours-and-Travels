@@ -6,6 +6,7 @@ import { PurchaseBox } from "@/components/PurchaseBox";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { formatDuration, formatMoney } from "@/lib/format";
 import { getExcursionBySlug } from "@/lib/activities";
+import { db } from "@/lib/db";
 import { getExcursionSlots } from "@/lib/inventory";
 import { getSessionUser } from "@/lib/session";
 
@@ -15,6 +16,18 @@ export default async function ExcursionPage({ params, searchParams }: { params: 
   if (!excursion) notFound();
 
   const slots = (await getExcursionSlots(excursion.id, { futureOnly: true })).map((slot) => ({ date: slot.date, remaining: slot.remaining }));
+
+  let accountName = "";
+  let accountAge: number | null = null;
+  if (user) {
+    accountAge = user.age;
+    const profile = await db().execute({
+      sql: "SELECT name, last_name FROM users WHERE id = ? LIMIT 1",
+      args: [user.id]
+    });
+    const row = profile.rows[0];
+    if (row) accountName = `${row.name} ${row.last_name}`.trim();
+  }
 
   return (
     <main>
@@ -72,6 +85,8 @@ export default async function ExcursionPage({ params, searchParams }: { params: 
               minPeople={excursion.minPeople}
               maxPeople={excursion.maxPeople}
               isLoggedIn={Boolean(user)}
+              accountName={accountName}
+              accountAge={accountAge}
               slots={slots}
             />
           </ScrollReveal>

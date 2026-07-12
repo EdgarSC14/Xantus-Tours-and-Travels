@@ -2,14 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { CAPACITY_GUARD_SQL, excursionHasSlots } from "@/lib/inventory";
 import { computeOrderTotals, createOrderCode } from "@/lib/order-pricing";
+import { saveOrderBooker, saveOrderParticipants, validateBooker, validateParticipants } from "@/lib/participants";
 import { getSessionUser } from "@/lib/session";
 import { appBaseUrl, getStripe, isStripeConfigured } from "@/lib/stripe";
+
+import type { BookerInput, ParticipantInput } from "@/lib/participants";
 
 type Body = {
   excursionId?: number;
   numberOfPeople?: number;
   slug?: string;
   slotDate?: string;
+  participants?: ParticipantInput[];
+  booker?: BookerInput;
 };
 
 export async function POST(request: NextRequest) {
@@ -32,6 +37,13 @@ export async function POST(request: NextRequest) {
   if (!Number.isInteger(excursionId) || !Number.isInteger(numberOfPeople) || numberOfPeople < 1 || !slug) {
     return NextResponse.json({ error: "Datos de reserva inválidos" }, { status: 400 });
   }
+
+  const participants = Array.isArray(body.participants) ? body.participants : [];
+  const participantError = validateParticipants(numberOfPeople, participants);
+  if (participantError) return NextResponse.json({ error: participantError }, { status: 400 });
+  const booker = numberOfPeople > 1 && body.booker ? body.booker : null;
+  const bookerError = numberOfPeople > 1 ? validateBooker(booker) : null;
+  if (bookerError) return NextResponse.json({ error: bookerError }, { status: 400 });
 
   const excursion = await db().execute({
     sql: "SELECT name, adult_price, min_people, max_people FROM excursions WHERE id = ? AND status = 'Activo' LIMIT 1",
@@ -77,6 +89,11 @@ export async function POST(request: NextRequest) {
 
   if (slotDate && inserted.rowsAffected !== 1) {
     return NextResponse.json({ error: "Ya no hay cupo disponible para esa fecha" }, { status: 409 });
+  }
+
+  if (numberOfPeople > 1) {
+    if (booker) await saveOrderBooker(orderId, booker);
+    await saveOrderParticipants(orderId, participants);
   }
 
   const userRow = await db().execute({

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { orderNeedsParticipantReview, paidStatusForOrder } from "@/lib/participants";
 import { getSessionUser } from "@/lib/session";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 
@@ -37,10 +38,12 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL(`${redirectBase}?compra=error`, request.url), 303);
   }
 
-  if (row.status !== "PAID") {
+  if (row.status !== "PAID" && row.status !== "PENDING_PARTICIPANT_REVIEW") {
+    const needsReview = await orderNeedsParticipantReview(String(orderId));
+    const nextStatus = paidStatusForOrder(needsReview);
     await db().execute({
-      sql: "UPDATE excursion_orders SET status = 'PAID', stripe_session_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-      args: [sessionId, orderId]
+      sql: "UPDATE excursion_orders SET status = ?, stripe_session_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+      args: [nextStatus, sessionId, orderId]
     });
   }
 

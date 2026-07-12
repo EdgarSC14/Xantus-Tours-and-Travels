@@ -1,4 +1,6 @@
 const STATUS_LABELS: Record<string, string> = {
+  PENDING_PARTICIPANT_REVIEW: "Revisión de participantes",
+  PARTIALLY_CONFIRMED: "Confirmado parcial",
   PAID: "Pagado",
   PENDING_PAYMENT: "Pago pendiente",
   REFUND_REQUESTED: "Reembolso solicitado",
@@ -10,6 +12,8 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const STATUS_CLASSES: Record<string, string> = {
+  PENDING_PARTICIPANT_REVIEW: "bg-jacaranda/15 text-jacaranda",
+  PARTIALLY_CONFIRMED: "bg-maiz/25 text-obsidian",
   PAID: "bg-chinampa/15 text-chinampa",
   PENDING_PAYMENT: "bg-maiz/25 text-obsidian",
   REFUND_REQUESTED: "bg-tezontle/15 text-tezontle",

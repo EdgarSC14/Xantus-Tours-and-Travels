@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { formatMoney } from "@/lib/format";
+import { getOrderParticipants, type OrderParticipant } from "@/lib/participants";
 
 export type AdminStats = Array<[string, string]>;
 
@@ -44,11 +45,20 @@ export type AdminOrder = {
   createdAt: string;
 };
 
+export type ParticipantReviewOrder = AdminOrder & {
+  unitPrice: number;
+  approvedParticipants: number | null;
+  refundAmountMxn: number | null;
+  bookerName: string | null;
+  bookerIsAccountHolder: boolean | null;
+  participants: OrderParticipant[];
+};
+
 export async function getAdminStats(): Promise<AdminStats> {
-  const [tourists, providers, paidOrders, upcomingSlots, pendingRefunds, pendingPayments, pendingCancels, pendingReschedules] = await Promise.all([
+  const [tourists, providers, paidOrders, upcomingSlots, pendingRefunds, pendingPayments, pendingCancels, pendingReschedules, pendingParticipantReviews] = await Promise.all([
     db().execute({ sql: "SELECT COUNT(*) AS total FROM users WHERE role = 'TOURIST' AND status = 'ACTIVE'" }),
     db().execute({ sql: "SELECT COUNT(*) AS total FROM users WHERE role = 'PROVIDER' AND status = 'ACTIVE'" }),
-    db().execute({ sql: "SELECT COUNT(*) AS total FROM excursion_orders WHERE status = 'PAID'" }),
+    db().execute({ sql: "SELECT COUNT(*) AS total FROM excursion_orders WHERE status IN ('PAID', 'CONFIRMED', 'PARTIALLY_CONFIRMED')" }),
     db().execute({
       sql: `
         SELECT COUNT(*) AS total
@@ -59,11 +69,12 @@ export async function getAdminStats(): Promise<AdminStats> {
     db().execute({ sql: "SELECT COUNT(*) AS total FROM excursion_orders WHERE status = 'REFUND_REQUESTED'" }),
     db().execute({ sql: "SELECT COUNT(*) AS total FROM excursion_orders WHERE status = 'PENDING_PAYMENT'" }),
     db().execute({ sql: "SELECT COUNT(*) AS total FROM excursion_orders WHERE status = 'CANCEL_REQUESTED'" }),
-    db().execute({ sql: "SELECT COUNT(*) AS total FROM excursion_orders WHERE status = 'RESCHEDULE_REQUESTED'" })
+    db().execute({ sql: "SELECT COUNT(*) AS total FROM excursion_orders WHERE status = 'RESCHEDULE_REQUESTED'" }),
+    db().execute({ sql: "SELECT COUNT(*) AS total FROM excursion_orders WHERE status = 'PENDING_PARTICIPANT_REVIEW'" })
   ]);
 
   const revenue = await db().execute({
-    sql: "SELECT COALESCE(SUM(total), 0) AS total FROM excursion_orders WHERE status IN ('PAID', 'CONFIRMED')"
+    sql: "SELECT COALESCE(SUM(total), 0) AS total FROM excursion_orders WHERE status IN ('PAID', 'CONFIRMED', 'PARTIALLY_CONFIRMED')"
   });
 
   return [
@@ -74,6 +85,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     ["Reembolsos pendientes", String(pendingRefunds.rows[0]?.total ?? 0)],
     ["Cancelaciones pendientes", String(pendingCancels.rows[0]?.total ?? 0)],
     ["Reagendados pendientes", String(pendingReschedules.rows[0]?.total ?? 0)],
+    ["Participantes por revisar", String(pendingParticipantReviews.rows[0]?.total ?? 0)],
     ["Pagos pendientes", String(pendingPayments.rows[0]?.total ?? 0)],
     ["Ingresos confirmados", formatMoney(Number(revenue.rows[0]?.total ?? 0))]
   ];
@@ -231,7 +243,7 @@ export async function getUpcomingOrders(days = 14): Promise<AdminOrder[]> {
       JOIN excursions e ON e.id = o.excursion_id
       JOIN users tu ON tu.id = o.tourist_id
       LEFT JOIN users pu ON pu.id = e.provider_user_id
-      WHERE o.status IN ('PAID', 'CONFIRMED', 'REFUND_REQUESTED')
+      WHERE o.status IN ('PAID', 'CONFIRMED', 'PARTIALLY_CONFIRMED', 'REFUND_REQUESTED', 'PENDING_PARTICIPANT_REVIEW')
         AND (
           (o.slot_date IS NOT NULL AND o.slot_date >= date('now') AND o.slot_date <= date('now', '+' || ? || ' days'))
           OR (o.slot_date IS NULL AND date(o.created_at) >= date('now', '-7 days'))
@@ -260,4 +272,54 @@ export async function getUpcomingOrders(days = 14): Promise<AdminOrder[]> {
     adminNotes: row.admin_notes == null ? null : String(row.admin_notes),
     createdAt: String(row.created_at)
   }));
+}
+
+export async function getParticipantReviewOrders(): Promise<ParticipantReviewOrder[]> {
+  const result = await db().execute({
+    sql: `
+      SELECT
+        o.id, o.order_code, o.status, o.payment_method, o.number_of_people, o.unit_price, o.total,
+        o.approved_participants, o.refund_amount_mxn, o.booker_name, o.booker_is_account_holder,
+        o.slot_date, o.cancellation_reason, o.reschedule_requested_date, o.reschedule_request_reason, o.admin_notes, o.created_at,
+        e.name AS excursion_name,
+        COALESCE(pu.name || ' ' || pu.last_name, 'Sin proveedor') AS provider_name,
+        tu.name || ' ' || tu.last_name AS tourist_name,
+        tu.email AS tourist_email
+      FROM excursion_orders o
+      JOIN excursions e ON e.id = o.excursion_id
+      JOIN users tu ON tu.id = o.tourist_id
+      LEFT JOIN users pu ON pu.id = e.provider_user_id
+      WHERE o.status = 'PENDING_PARTICIPANT_REVIEW'
+      ORDER BY o.created_at ASC
+    `
+  });
+
+  const orders = await Promise.all(
+    result.rows.map(async (row) => ({
+      id: String(row.id),
+      orderCode: String(row.order_code),
+      status: String(row.status),
+      paymentMethod: String(row.payment_method),
+      excursionName: String(row.excursion_name),
+      providerName: String(row.provider_name),
+      touristName: String(row.tourist_name),
+      touristEmail: String(row.tourist_email),
+      numberOfPeople: Number(row.number_of_people),
+      unitPrice: Number(row.unit_price),
+      totalMxn: Number(row.total),
+      approvedParticipants: row.approved_participants == null ? null : Number(row.approved_participants),
+      refundAmountMxn: row.refund_amount_mxn == null ? null : Number(row.refund_amount_mxn),
+      slotDate: row.slot_date == null ? null : String(row.slot_date),
+      cancellationReason: row.cancellation_reason == null ? null : String(row.cancellation_reason),
+      rescheduleRequestedDate: row.reschedule_requested_date == null ? null : String(row.reschedule_requested_date),
+      rescheduleRequestReason: row.reschedule_request_reason == null ? null : String(row.reschedule_request_reason),
+      adminNotes: row.admin_notes == null ? null : String(row.admin_notes),
+      createdAt: String(row.created_at),
+      bookerName: row.booker_name == null ? null : String(row.booker_name),
+      bookerIsAccountHolder: row.booker_is_account_holder == null ? null : Number(row.booker_is_account_holder) === 1,
+      participants: await getOrderParticipants(String(row.id))
+    }))
+  );
+
+  return orders;
 }

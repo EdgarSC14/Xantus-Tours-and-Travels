@@ -5,6 +5,9 @@ import { ethers } from "ethers";
 import { CreditCard, Wallet, ExternalLink, Loader2, CheckCircle2, AlertTriangle } from "lucide-react";
 import { formatMoney } from "@/lib/format";
 import { computeOrderTotals, PLATFORM_FEE_RATE } from "@/lib/order-pricing";
+import type { BookerInput, ParticipantInput } from "@/lib/participants";
+import { validateBooker, validateParticipants } from "@/lib/participants";
+import { ParticipantForms } from "@/components/ParticipantForms";
 import { BOOKING_PAYMENTS_ABI, CHAIN_LABEL, CONTRACT_ADDRESS, mxnToEth, txExplorerUrl } from "@/lib/crypto";
 import { connectWallet as walletConnect, ensureChain, gasOverrides, getEthereum, walletErrorMessage } from "@/lib/wallet";
 
@@ -19,6 +22,8 @@ type Props = {
   minPeople: number;
   maxPeople: number;
   isLoggedIn: boolean;
+  accountName?: string;
+  accountAge?: number | null;
   slots?: Slot[];
 };
 
@@ -36,7 +41,7 @@ function formatSlotDate(dateStr: string): string {
   return `${day} ${MONTHS_SHORT[month - 1]} ${year}`;
 }
 
-export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxPeople, isLoggedIn, slots = [] }: Props) {
+export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxPeople, isLoggedIn, accountName = "", accountAge = null, slots = [] }: Props) {
   const hasSlots = slots.length > 0;
   const availableSlots = useMemo(() => slots.filter((slot) => slot.remaining > 0), [slots]);
 
@@ -60,8 +65,13 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
   const [paying, setPaying] = useState(false);
   const [checkingOut, setCheckingOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [participants, setParticipants] = useState<ParticipantInput[]>([]);
+  const [booker, setBooker] = useState<BookerInput | null>(null);
+  const [participantsReady, setParticipantsReady] = useState(false);
   const [success, setSuccess] = useState<{ txHash: string; orderCode: string } | null>(null);
 
+  const needsParticipantForm = people > 1;
+  const canPay = !soldOut && !missingDate && selectedRemaining >= people && (!needsParticipantForm || participantsReady);
   const subtotal = pricePerPerson * people;
   const { platformFee, total } = computeOrderTotals(pricePerPerson, people);
   const ethAmount = useMemo(() => (ethPriceMxn ? mxnToEth(total, ethPriceMxn) : 0), [total, ethPriceMxn]);
@@ -106,12 +116,29 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
       setError("Selecciona una fecha disponible.");
       return;
     }
+    const bookerError = needsParticipantForm ? validateBooker(booker) : null;
+    if (bookerError) {
+      setError(bookerError);
+      return;
+    }
+    const participantError = validateParticipants(people, participants);
+    if (participantError) {
+      setError(participantError);
+      return;
+    }
     try {
       setCheckingOut(true);
       const response = await fetch("/api/stripe/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ excursionId, numberOfPeople: people, slug, slotDate: slotDate || undefined })
+        body: JSON.stringify({
+          excursionId,
+          numberOfPeople: people,
+          slug,
+          slotDate: slotDate || undefined,
+          participants: people > 1 ? participants : undefined,
+          booker: people > 1 ? booker ?? undefined : undefined
+        })
       });
       const data = (await response.json()) as { url?: string; error?: string };
       if (!response.ok || !data.url) {
@@ -128,6 +155,16 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
     setError(null);
     if (missingDate) {
       setError("Selecciona una fecha disponible.");
+      return;
+    }
+    const bookerError = needsParticipantForm ? validateBooker(booker) : null;
+    if (bookerError) {
+      setError(bookerError);
+      return;
+    }
+    const participantError = validateParticipants(people, participants);
+    if (participantError) {
+      setError(participantError);
       return;
     }
     const eth = getEthereum();
@@ -175,7 +212,9 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
           txHash,
           cryptoAmount: formatEth(ethAmount),
           orderCode,
-          slotDate: slotDate || undefined
+          slotDate: slotDate || undefined,
+          participants: people > 1 ? participants : undefined,
+          booker: people > 1 ? booker ?? undefined : undefined
         })
       });
       const data = await response.json();
@@ -282,6 +321,15 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
         )}
       </label>
 
+      <ParticipantForms
+        count={people}
+        accountName={accountName}
+        accountAge={accountAge}
+        onChange={setParticipants}
+        onBookerChange={setBooker}
+        onReadyChange={setParticipantsReady}
+      />
+
       <div className="mt-4">
         <p className="text-sm font-semibold">Método de pago</p>
         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -340,12 +388,16 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
         </p>
       )}
 
+      {needsParticipantForm && !participantsReady ? (
+        <p className="mt-4 text-center text-xs text-obsidian/55">Completa los datos de todos los participantes para continuar con el pago.</p>
+      ) : null}
+
       {method === "CARD" ? (
         <div className="mt-5">
           <button
             type="button"
             onClick={payWithCard}
-            disabled={checkingOut || soldOut || missingDate || selectedRemaining < people}
+            disabled={checkingOut || !canPay}
             className="flex w-full items-center justify-center gap-2 rounded bg-obsidian px-5 py-3 font-semibold text-white disabled:opacity-60"
           >
             {checkingOut ? <Loader2 size={18} className="animate-spin" /> : <CreditCard size={18} />}
@@ -373,7 +425,7 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
               <button
                 type="button"
                 onClick={payWithWallet}
-                disabled={paying || !ethPriceMxn || soldOut || missingDate || selectedRemaining < people}
+                disabled={paying || !ethPriceMxn || !canPay}
                 className="flex w-full items-center justify-center gap-2 rounded bg-chinampa px-5 py-3 font-semibold text-white disabled:opacity-60"
               >
                 {paying ? <Loader2 size={18} className="animate-spin" /> : <Wallet size={18} />}

@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, LayoutDashboard, RotateCcw, Users, Wrench } from "lucide-react";
+import { CalendarDays, ClipboardCheck, LayoutDashboard, RotateCcw, Users, Wrench } from "lucide-react";
 
 const links = [
   { href: "/admin", label: "Resumen", icon: LayoutDashboard, exact: true },
   { href: "/admin/citas", label: "Citas", icon: CalendarDays },
   { href: "/admin/proveedores", label: "Proveedores", icon: Users },
+  { href: "/admin/revisiones", label: "Participantes", icon: ClipboardCheck },
   { href: "/admin/operaciones", label: "Operaciones", icon: Wrench },
   { href: "/admin/reembolsos", label: "Reembolsos", icon: RotateCcw }
 ] as const;
