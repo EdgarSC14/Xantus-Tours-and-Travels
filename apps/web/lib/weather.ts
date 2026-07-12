@@ -37,8 +37,16 @@ export function todayCdmx() {
   }).format(new Date());
 }
 
-export async function getWeather(date = todayCdmx(), forceRefresh = false, locationKey = "ciudad-de-mexico"): Promise<WeatherSnapshot> {
-  const location = await getLocation(locationKey);
+function isLocation(value: Location | string): value is Location {
+  return typeof value !== "string";
+}
+
+export async function getWeather(
+  date = todayCdmx(),
+  forceRefresh = false,
+  locationInput: Location | string = "ciudad-de-mexico"
+): Promise<WeatherSnapshot> {
+  const location = isLocation(locationInput) ? locationInput : await getLocation(locationInput);
   const cached = forceRefresh ? null : await readCachedWeather(date, location.key);
   if (cached) return cached;
 

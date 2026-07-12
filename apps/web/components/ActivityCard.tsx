@@ -15,14 +15,16 @@ const badgeStyle: Record<ScoredActivity["recommendation"], string> = {
 export function ActivityCard({
   activity,
   showRecommendationBadge = true,
-  detailHref
+  detailHref,
+  detailLabel = "Ver toda la información"
 }: {
   activity: ScoredActivity;
   showRecommendationBadge?: boolean;
   detailHref?: string;
+  detailLabel?: string;
 }) {
   const card = (
-    <article className="overflow-hidden rounded-lg border border-obsidian/10 bg-white shadow-soft transition-shadow group-hover:shadow-md">
+    <article className="overflow-hidden rounded-lg border border-obsidian/10 bg-white/95 shadow-soft backdrop-blur transition duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_24px_70px_rgba(15,23,42,0.2)]">
       <div className="relative aspect-[4/3]">
         <Image
           src={activity.imageUrl}
@@ -48,7 +50,7 @@ export function ActivityCard({
           </div>
           <h3 className="mt-2 font-display text-2xl font-semibold leading-tight">{activity.name}</h3>
           <p className="mt-2 line-clamp-3 text-sm leading-6 text-obsidian/70">{activity.shortDescription}</p>
-          {detailHref && <p className="mt-2 text-sm font-semibold text-chinampa">Ver toda la información</p>}
+          {detailHref && <p className="mt-2 text-sm font-semibold text-chinampa">{detailLabel}</p>}
         </div>
         <div className="grid grid-cols-2 gap-3 text-sm text-obsidian/70">
           <span className="inline-flex items-center gap-2">

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/Header";
 import { PurchaseBox } from "@/components/PurchaseBox";
+import { ScrollReveal } from "@/components/ScrollReveal";
 import { formatDuration, formatMoney } from "@/lib/format";
 import { getExcursionBySlug } from "@/lib/activities";
 import { getSessionUser } from "@/lib/session";
@@ -19,7 +20,8 @@ export default async function ExcursionPage({ params, searchParams }: { params: 
         <Link href="/actividades" className="text-sm font-semibold text-chinampa">Volver al catálogo</Link>
         {query?.compra === "ok" && <p className="mt-5 rounded bg-chinampa px-4 py-3 font-semibold text-white">Compra registrada. Pago pendiente.</p>}
         <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_360px]">
-          <article className="overflow-hidden rounded-lg border border-obsidian/10 bg-white">
+          <ScrollReveal>
+            <article className="overflow-hidden rounded-lg border border-obsidian/10 bg-white/95 shadow-soft backdrop-blur">
             <div className="relative aspect-[16/9]">
               <Image src={excursion.imageUrl} alt={excursion.name} fill sizes="(min-width: 1024px) 70vw, 100vw" className="object-cover" />
             </div>
@@ -52,16 +54,19 @@ export default async function ExcursionPage({ params, searchParams }: { params: 
                 </section>
               )}
             </div>
-          </article>
+            </article>
+          </ScrollReveal>
 
-          <PurchaseBox
-            excursionId={excursion.id}
-            slug={excursion.slug}
-            pricePerPerson={excursion.pricePerPerson}
-            minPeople={excursion.minPeople}
-            maxPeople={excursion.maxPeople}
-            isLoggedIn={Boolean(user)}
-          />
+          <ScrollReveal delay={120}>
+            <PurchaseBox
+              excursionId={excursion.id}
+              slug={excursion.slug}
+              pricePerPerson={excursion.pricePerPerson}
+              minPeople={excursion.minPeople}
+              maxPeople={excursion.maxPeople}
+              isLoggedIn={Boolean(user)}
+            />
+          </ScrollReveal>
         </div>
       </section>
     </main>

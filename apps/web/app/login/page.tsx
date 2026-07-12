@@ -1,12 +1,14 @@
 import { LockKeyhole, Mail, UserRound } from "lucide-react";
 import { Header } from "@/components/Header";
+import { ScrollReveal } from "@/components/ScrollReveal";
 
 export default function LoginPage() {
   return (
     <main>
       <Header />
       <section className="mx-auto grid min-h-[calc(100vh-65px)] max-w-6xl place-items-center px-4 py-12 sm:px-6 lg:px-8">
-        <div className="w-full max-w-md rounded-lg border border-obsidian/10 bg-white p-6 shadow-soft">
+        <ScrollReveal className="w-full max-w-md">
+          <div className="w-full rounded-lg border border-obsidian/10 bg-white/95 p-6 shadow-soft backdrop-blur">
           <p className="font-mono text-xs uppercase text-chinampa">Inicio de sesión</p>
           <h1 className="mt-2 font-display text-4xl font-semibold">Entrar a Xantus</h1>
 
@@ -64,10 +66,36 @@ export default function LoginPage() {
                 </select>
               </label>
 
+              <div className="mt-4 rounded border border-obsidian/10 bg-cantera/40 p-3">
+                <p className="text-xs font-semibold uppercase text-obsidian/60">Perfil turista (recomendación personalizada)</p>
+                <label className="mt-3 block text-sm font-semibold">
+                  Edad
+                  <input className="mt-2 w-full rounded border border-obsidian/15 px-3 py-2 outline-none" name="age" type="number" min={1} max={120} />
+                </label>
+                <label className="mt-3 block text-sm font-semibold">
+                  Enfermedad o condición médica
+                  <textarea
+                    className="mt-2 min-h-20 w-full rounded border border-obsidian/15 px-3 py-2 outline-none"
+                    name="medical_conditions"
+                    placeholder="Ejemplo: asma, hipertensión, diabetes"
+                  />
+                </label>
+                <label className="mt-3 block text-sm font-semibold">
+                  Condición física actual
+                  <textarea
+                    className="mt-2 min-h-20 w-full rounded border border-obsidian/15 px-3 py-2 outline-none"
+                    name="physical_condition"
+                    placeholder="Ejemplo: movilidad reducida, sedentario, activo"
+                  />
+                </label>
+                <p className="mt-2 text-xs text-obsidian/65">Solo aplica cuando eliges tipo de cuenta Turista.</p>
+              </div>
+
               <button className="mt-6 w-full rounded bg-chinampa px-5 py-3 font-semibold text-white">Crear cuenta</button>
             </form>
           </details>
-        </div>
+          </div>
+        </ScrollReveal>
       </section>
     </main>
   );

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Bell, CalendarPlus, CircleDollarSign, ClipboardCheck, CreditCard, ExternalLink, Heart, Plus, RotateCcw, TicketCheck } from "lucide-react";
 import { Header } from "@/components/Header";
 import { RequestRefundButton } from "@/components/RequestRefundButton";
+import { ScrollReveal } from "@/components/ScrollReveal";
 import { getCryptoOrders, getProviderStats, getTouristItems } from "@/lib/dashboard";
 import { BLOCK_EXPLORER_URL, CHAIN_LABEL, CONTRACT_ADDRESS, txExplorerUrl } from "@/lib/crypto";
 import { formatMoney } from "@/lib/format";
@@ -30,18 +31,20 @@ export default async function AccountPage() {
                 <RotateCcw aria-hidden="true" size={18} />
                 Reembolsos
               </Link>
-              <button className="inline-flex items-center justify-center gap-2 rounded bg-obsidian px-5 py-3 font-semibold text-white">
+              <Link href="/proveedor#nueva-actividad" className="inline-flex items-center justify-center gap-2 rounded bg-obsidian px-5 py-3 font-semibold text-white">
                 <Plus aria-hidden="true" size={18} />
                 Crear actividad
-              </button>
+              </Link>
             </div>
           </div>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {providerStats.map(([label, value]) => (
-              <article key={label} className="rounded-lg border border-obsidian/10 bg-white p-5">
-                <p className="text-sm text-obsidian/60">{label}</p>
-                <p className="mt-2 font-display text-4xl font-semibold">{value}</p>
-              </article>
+            {providerStats.map(([label, value], index) => (
+              <ScrollReveal key={label} delay={70 + index * 70}>
+                <article className="rounded-lg border border-obsidian/10 bg-white/95 p-5 shadow-soft backdrop-blur">
+                  <p className="text-sm text-obsidian/60">{label}</p>
+                  <p className="mt-2 font-display text-4xl font-semibold">{value}</p>
+                </article>
+              </ScrollReveal>
             ))}
           </div>
           <div className="mt-8 grid gap-6 lg:grid-cols-3">
@@ -64,13 +67,15 @@ export default async function AccountPage() {
         <h1 className="mt-2 font-display text-4xl font-semibold">Tus reservaciones</h1>
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           {items.map(([label, value], index) => (
-            <article key={String(label)} className="flex gap-4 rounded-lg border border-obsidian/10 bg-white p-5">
-              <div className="grid size-12 shrink-0 place-items-center rounded bg-cantera text-chinampa">{itemIcons[index]}</div>
-              <div>
-                <p className="text-sm text-obsidian/60">{label}</p>
-                <h2 className="mt-1 font-display text-2xl font-semibold">{value}</h2>
-              </div>
-            </article>
+            <ScrollReveal key={String(label)} delay={70 + index * 70}>
+              <article className="flex gap-4 rounded-lg border border-obsidian/10 bg-white/95 p-5 shadow-soft backdrop-blur">
+                <div className="grid size-12 shrink-0 place-items-center rounded bg-cantera text-chinampa">{itemIcons[index]}</div>
+                <div>
+                  <p className="text-sm text-obsidian/60">{label}</p>
+                  <h2 className="mt-1 font-display text-2xl font-semibold">{value}</h2>
+                </div>
+              </article>
+            </ScrollReveal>
           ))}
         </div>
 

@@ -9,6 +9,10 @@ export async function POST(request: NextRequest) {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");
   const role = form.get("role");
+  const ageValue = Number(form.get("age"));
+  const age = Number.isInteger(ageValue) && ageValue >= 1 && ageValue <= 120 ? ageValue : null;
+  const medicalConditions = String(form.get("medical_conditions") ?? "").trim();
+  const physicalCondition = String(form.get("physical_condition") ?? "").trim();
 
   if (!name || !lastName || !email || password.length < 8 || (role !== "TOURIST" && role !== "PROVIDER")) {
     const response = NextResponse.redirect(new URL("/login", request.url), 303);
@@ -36,10 +40,21 @@ export async function POST(request: NextRequest) {
         "write"
       );
     } else {
-      await client.execute({
-        sql: "INSERT INTO users (id, name, last_name, email, password_hash, role, status) VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE')",
-        args: [userId, name, lastName, email, hashPassword(password), role]
-      });
+      try {
+        await client.execute({
+          sql: `
+            INSERT INTO users (
+              id, name, last_name, email, password_hash, role, status, age, medical_conditions, physical_condition
+            ) VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE', ?, ?, ?)
+          `,
+          args: [userId, name, lastName, email, hashPassword(password), role, age, medicalConditions || null, physicalCondition || null]
+        });
+      } catch {
+        await client.execute({
+          sql: "INSERT INTO users (id, name, last_name, email, password_hash, role, status) VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE')",
+          args: [userId, name, lastName, email, hashPassword(password), role]
+        });
+      }
     }
   } catch {
     const response = NextResponse.redirect(new URL("/login", request.url), 303);

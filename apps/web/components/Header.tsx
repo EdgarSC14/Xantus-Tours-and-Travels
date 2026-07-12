@@ -9,13 +9,13 @@ const navItems: Array<readonly [string, string]> = [
 
 export async function Header() {
   const role = await getSessionRole();
-  const accountHref = role === "PROVIDER" ? "/cuenta" : role === "TOURIST" ? "/cuenta" : "/login";
+  const accountHref = role === "PROVIDER" ? "/proveedor" : role === "TOURIST" ? "/cuenta" : "/login";
 
   return (
-    <header className="sticky top-0 z-20 border-b border-obsidian/10 bg-[#f7f3ec]/88 backdrop-blur">
+    <header className="sticky top-0 z-20 border-b border-obsidian/10 bg-white/78 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-3 font-display text-xl font-semibold">
-          <span className="grid size-10 place-items-center rounded bg-chinampa text-white">
+          <span className="grid size-10 place-items-center rounded bg-gradient-to-br from-chinampa to-jacaranda text-white shadow-soft">
             <CloudSun aria-hidden="true" size={21} />
           </span>
           <span>Xantus</span>

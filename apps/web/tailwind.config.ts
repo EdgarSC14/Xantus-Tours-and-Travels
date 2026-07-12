@@ -5,12 +5,12 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        obsidian: "#17201C",
-        chinampa: "#284F3B",
-        jacaranda: "#6C4AB6",
-        maiz: "#F2B84B",
-        cantera: "#E7DED0",
-        tezontle: "#C4492D"
+        obsidian: "#0f172a",
+        chinampa: "#0f766e",
+        jacaranda: "#7c3aed",
+        maiz: "#f59e0b",
+        cantera: "#e2e8f0",
+        tezontle: "#e11d48"
       },
       fontFamily: {
         display: ["var(--font-display)", "Georgia", "serif"],
