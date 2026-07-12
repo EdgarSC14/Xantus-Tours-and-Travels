@@ -4,6 +4,7 @@ import { getSessionRole, roleLabel } from "@/lib/session";
 
 const navItems: Array<readonly [string, string]> = [
   ["Actividades", "/actividades"],
+  ["Asistente IA", "/asistente"],
   ["Cuenta", "/cuenta"]
 ];
 

@@ -6,12 +6,15 @@ import { PurchaseBox } from "@/components/PurchaseBox";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { formatDuration, formatMoney } from "@/lib/format";
 import { getExcursionBySlug } from "@/lib/activities";
+import { getExcursionSlots } from "@/lib/inventory";
 import { getSessionUser } from "@/lib/session";
 
 export default async function ExcursionPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams?: Promise<{ compra?: string }> }) {
   const [{ slug }, query, user] = await Promise.all([params, searchParams, getSessionUser()]);
   const excursion = await getExcursionBySlug(slug);
   if (!excursion) notFound();
+
+  const slots = (await getExcursionSlots(excursion.id, { futureOnly: true })).map((slot) => ({ date: slot.date, remaining: slot.remaining }));
 
   return (
     <main>
@@ -21,6 +24,8 @@ export default async function ExcursionPage({ params, searchParams }: { params: 
         {query?.compra === "paid" && <p className="mt-5 rounded bg-chinampa px-4 py-3 font-semibold text-white">¡Pago con tarjeta confirmado! Revisa tu reservación en Mi cuenta.</p>}
         {query?.compra === "cancel" && <p className="mt-5 rounded bg-maiz/40 px-4 py-3 font-semibold text-obsidian">Pago cancelado. Puedes intentarlo de nuevo cuando quieras.</p>}
         {query?.compra === "error" && <p className="mt-5 rounded bg-red-50 px-4 py-3 font-semibold text-red-700">No se pudo confirmar el pago. Si ya pagaste, contacta soporte con tu código de orden.</p>}
+        {query?.compra === "fecha" && <p className="mt-5 rounded bg-maiz/40 px-4 py-3 font-semibold text-obsidian">Selecciona una fecha disponible antes de reservar.</p>}
+        {query?.compra === "lleno" && <p className="mt-5 rounded bg-red-50 px-4 py-3 font-semibold text-red-700">Esa fecha ya no tiene cupo disponible. Elige otra fecha.</p>}
         <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_360px]">
           <ScrollReveal>
             <article className="overflow-hidden rounded-lg border border-obsidian/10 bg-white/95 shadow-soft backdrop-blur">
@@ -67,6 +72,7 @@ export default async function ExcursionPage({ params, searchParams }: { params: 
               minPeople={excursion.minPeople}
               maxPeople={excursion.maxPeople}
               isLoggedIn={Boolean(user)}
+              slots={slots}
             />
           </ScrollReveal>
         </div>

@@ -6,6 +6,7 @@ import { LiveWeatherCard } from "@/components/LiveWeatherCard";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { getRecommendedActivities } from "@/lib/activities";
 import { seasonForDate, seasonLabel } from "@/lib/seasons";
+import { getSessionRole } from "@/lib/session";
 import { getWeather, todayCdmx } from "@/lib/weather";
 
 export default async function HomePage() {
@@ -14,6 +15,8 @@ export default async function HomePage() {
     .filter((activity) => ["HIGHLY_RECOMMENDED", "RECOMMENDED"].includes(activity.recommendation))
     .slice(0, 3);
   const season = seasonLabel(seasonForDate(todayCdmx()));
+  const role = await getSessionRole();
+  const accountHref = role === "PROVIDER" ? "/proveedor" : "/cuenta";
 
   return (
     <main>
@@ -33,9 +36,15 @@ export default async function HomePage() {
                 Ver actividades
                 <ArrowRight aria-hidden="true" size={18} />
               </Link>
-              <Link href="/login" className="inline-flex items-center justify-center rounded border border-white/45 px-5 py-3 font-semibold text-white">
-                Iniciar sesión
-              </Link>
+              {role ? (
+                <Link href={accountHref} className="inline-flex items-center justify-center rounded border border-white/45 px-5 py-3 font-semibold text-white">
+                  Ir a mi cuenta
+                </Link>
+              ) : (
+                <Link href="/login" className="inline-flex items-center justify-center rounded border border-white/45 px-5 py-3 font-semibold text-white">
+                  Iniciar sesión
+                </Link>
+              )}
             </div>
           </ScrollReveal>
           <ScrollReveal delay={120}>

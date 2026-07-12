@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { CAPACITY_GUARD_SQL, excursionHasSlots } from "@/lib/inventory";
 import { getSessionUser } from "@/lib/session";
 
 export async function POST(request: NextRequest) {
@@ -24,19 +25,43 @@ export async function POST(request: NextRequest) {
     return NextResponse.redirect(new URL(`/actividades/${slug}`, request.url), 303);
   }
 
+  const slotDate = String(form.get("slotDate") ?? "").trim();
+  const hasSlots = await excursionHasSlots(excursionId);
+  if (hasSlots && !/^\d{4}-\d{2}-\d{2}$/.test(slotDate)) {
+    return NextResponse.redirect(new URL(`/actividades/${slug}?compra=fecha`, request.url), 303);
+  }
+
   const subtotal = Number(row.adult_price) * numberOfPeople;
   const platformFee = Math.round(subtotal * 0.12);
   const total = subtotal + platformFee;
+  const orderId = crypto.randomUUID();
+  const orderCode = `XEX-${Date.now().toString(36).toUpperCase()}`;
 
-  await db().execute({
-    sql: `
-      INSERT INTO excursion_orders (
-        id, order_code, tourist_id, excursion_id, number_of_people, unit_price,
-        subtotal, platform_fee, total, payment_method, status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING_PAYMENT')
-    `,
-    args: [crypto.randomUUID(), `XEX-${Date.now().toString(36).toUpperCase()}`, user.id, excursionId, numberOfPeople, Number(row.adult_price), subtotal, platformFee, total, paymentMethod]
-  });
+  const inserted = slotDate
+    ? await db().execute({
+        sql: `
+          INSERT INTO excursion_orders (
+            id, order_code, tourist_id, excursion_id, number_of_people, unit_price,
+            subtotal, platform_fee, total, payment_method, status, slot_date
+          )
+          SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING_PAYMENT', ?
+          WHERE ${CAPACITY_GUARD_SQL}
+        `,
+        args: [orderId, orderCode, user.id, excursionId, numberOfPeople, Number(row.adult_price), subtotal, platformFee, total, paymentMethod, slotDate, excursionId, slotDate, excursionId, slotDate, numberOfPeople]
+      })
+    : await db().execute({
+        sql: `
+          INSERT INTO excursion_orders (
+            id, order_code, tourist_id, excursion_id, number_of_people, unit_price,
+            subtotal, platform_fee, total, payment_method, status
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING_PAYMENT')
+        `,
+        args: [orderId, orderCode, user.id, excursionId, numberOfPeople, Number(row.adult_price), subtotal, platformFee, total, paymentMethod]
+      });
+
+  if (slotDate && inserted.rowsAffected !== 1) {
+    return NextResponse.redirect(new URL(`/actividades/${slug}?compra=lleno`, request.url), 303);
+  }
 
   return NextResponse.redirect(new URL(`/actividades/${slug}?compra=ok`, request.url), 303);
 }

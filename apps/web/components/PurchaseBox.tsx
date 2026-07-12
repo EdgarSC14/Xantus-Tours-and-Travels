@@ -10,6 +10,8 @@ import { connectWallet as walletConnect, ensureChain, gasOverrides, getEthereum,
 
 type Method = "CARD" | "CRYPTO";
 
+type Slot = { date: string; remaining: number };
+
 type Props = {
   excursionId: number;
   slug: string;
@@ -17,6 +19,7 @@ type Props = {
   minPeople: number;
   maxPeople: number;
   isLoggedIn: boolean;
+  slots?: Slot[];
 };
 
 function formatEth(value: number): string {
@@ -25,9 +28,30 @@ function formatEth(value: number): string {
   return value.toFixed(6);
 }
 
-export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxPeople, isLoggedIn }: Props) {
+const MONTHS_SHORT = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+function formatSlotDate(dateStr: string): string {
+  const [year, month, day] = dateStr.split("-").map(Number);
+  if (!year || !month || !day) return dateStr;
+  return `${day} ${MONTHS_SHORT[month - 1]} ${year}`;
+}
+
+export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxPeople, isLoggedIn, slots = [] }: Props) {
+  const hasSlots = slots.length > 0;
+  const availableSlots = useMemo(() => slots.filter((slot) => slot.remaining > 0), [slots]);
+
   const [method, setMethod] = useState<Method>("CARD");
+  const [slotDate, setSlotDate] = useState<string>(() => availableSlots[0]?.date ?? "");
   const [people, setPeople] = useState(minPeople);
+
+  const selectedRemaining = useMemo(() => {
+    if (!hasSlots) return Number.POSITIVE_INFINITY;
+    return slots.find((slot) => slot.date === slotDate)?.remaining ?? 0;
+  }, [hasSlots, slots, slotDate]);
+
+  const peopleCap = Math.max(minPeople, Math.min(maxPeople, hasSlots ? selectedRemaining : maxPeople));
+  const soldOut = hasSlots && availableSlots.length === 0;
+  const missingDate = hasSlots && !slotDate;
   const [ethPriceMxn, setEthPriceMxn] = useState<number | null>(null);
   const [priceSource, setPriceSource] = useState<string>("");
 
@@ -60,6 +84,10 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
     };
   }, [method, ethPriceMxn]);
 
+  useEffect(() => {
+    setPeople((prev) => Math.max(minPeople, Math.min(prev, peopleCap)));
+  }, [peopleCap, minPeople]);
+
   async function connectWallet() {
     setError(null);
     try {
@@ -74,12 +102,16 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
 
   async function payWithCard() {
     setError(null);
+    if (missingDate) {
+      setError("Selecciona una fecha disponible.");
+      return;
+    }
     try {
       setCheckingOut(true);
       const response = await fetch("/api/stripe/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ excursionId, numberOfPeople: people, slug })
+        body: JSON.stringify({ excursionId, numberOfPeople: people, slug, slotDate: slotDate || undefined })
       });
       const data = (await response.json()) as { url?: string; error?: string };
       if (!response.ok || !data.url) {
@@ -94,6 +126,10 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
 
   async function payWithWallet() {
     setError(null);
+    if (missingDate) {
+      setError("Selecciona una fecha disponible.");
+      return;
+    }
     const eth = getEthereum();
     if (!eth || !account) {
       setError("Conecta tu wallet primero.");
@@ -138,7 +174,8 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
           walletAddress: account,
           txHash,
           cryptoAmount: formatEth(ethAmount),
-          orderCode
+          orderCode,
+          slotDate: slotDate || undefined
         })
       });
       const data = await response.json();
@@ -204,19 +241,45 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
       <p className="mt-2 font-display text-4xl font-semibold">{formatMoney(pricePerPerson)}</p>
       <p className="text-sm text-obsidian/55">por persona</p>
 
-      <label className="mt-6 block text-sm font-semibold">
+      {hasSlots && (
+        <label className="mt-6 block text-sm font-semibold">
+          Fecha
+          {soldOut ? (
+            <p className="mt-2 rounded bg-tezontle/10 px-3 py-2 text-sm font-normal text-tezontle">Sin cupos disponibles por ahora.</p>
+          ) : (
+            <select
+              className="mt-2 w-full rounded border border-obsidian/15 px-3 py-2"
+              value={slotDate}
+              onChange={(event) => setSlotDate(event.target.value)}
+            >
+              {!slotDate && <option value="">Selecciona una fecha</option>}
+              {slots.map((slot) => (
+                <option key={slot.date} value={slot.date} disabled={slot.remaining <= 0}>
+                  {formatSlotDate(slot.date)} — {slot.remaining > 0 ? `${slot.remaining} cupos` : "agotado"}
+                </option>
+              ))}
+            </select>
+          )}
+        </label>
+      )}
+
+      <label className={`${hasSlots ? "mt-4" : "mt-6"} block text-sm font-semibold`}>
         Personas
         <input
-          className="mt-2 w-full rounded border border-obsidian/15 px-3 py-2"
+          className="mt-2 w-full rounded border border-obsidian/15 px-3 py-2 disabled:bg-obsidian/5"
           type="number"
           min={minPeople}
-          max={maxPeople}
+          max={peopleCap}
           value={people}
+          disabled={soldOut}
           onChange={(event) => {
             const next = Number(event.target.value);
-            if (Number.isFinite(next)) setPeople(Math.min(maxPeople, Math.max(minPeople, next)));
+            if (Number.isFinite(next)) setPeople(Math.min(peopleCap, Math.max(minPeople, next)));
           }}
         />
+        {hasSlots && !soldOut && slotDate && (
+          <span className="mt-1 block text-xs font-normal text-obsidian/55">{selectedRemaining} cupos disponibles en esta fecha</span>
+        )}
       </label>
 
       <div className="mt-4">
@@ -282,7 +345,7 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
           <button
             type="button"
             onClick={payWithCard}
-            disabled={checkingOut}
+            disabled={checkingOut || soldOut || missingDate || selectedRemaining < people}
             className="flex w-full items-center justify-center gap-2 rounded bg-obsidian px-5 py-3 font-semibold text-white disabled:opacity-60"
           >
             {checkingOut ? <Loader2 size={18} className="animate-spin" /> : <CreditCard size={18} />}
@@ -310,7 +373,7 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
               <button
                 type="button"
                 onClick={payWithWallet}
-                disabled={paying || !ethPriceMxn}
+                disabled={paying || !ethPriceMxn || soldOut || missingDate || selectedRemaining < people}
                 className="flex w-full items-center justify-center gap-2 rounded bg-chinampa px-5 py-3 font-semibold text-white disabled:opacity-60"
               >
                 {paying ? <Loader2 size={18} className="animate-spin" /> : <Wallet size={18} />}

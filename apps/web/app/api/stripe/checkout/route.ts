@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { CAPACITY_GUARD_SQL, excursionHasSlots } from "@/lib/inventory";
 import { computeOrderTotals, createOrderCode } from "@/lib/order-pricing";
 import { getSessionUser } from "@/lib/session";
 import { appBaseUrl, getStripe, isStripeConfigured } from "@/lib/stripe";
@@ -8,6 +9,7 @@ type Body = {
   excursionId?: number;
   numberOfPeople?: number;
   slug?: string;
+  slotDate?: string;
 };
 
 export async function POST(request: NextRequest) {
@@ -40,20 +42,42 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Excursión no disponible" }, { status: 400 });
   }
 
+  const slotDate = typeof body.slotDate === "string" ? body.slotDate.trim() : "";
+  const hasSlots = await excursionHasSlots(excursionId);
+  if (hasSlots && !/^\d{4}-\d{2}-\d{2}$/.test(slotDate)) {
+    return NextResponse.json({ error: "Selecciona una fecha disponible" }, { status: 400 });
+  }
+
   const unitPrice = Number(row.adult_price);
   const { subtotal, platformFee, total } = computeOrderTotals(unitPrice, numberOfPeople);
   const orderId = crypto.randomUUID();
   const orderCode = createOrderCode();
 
-  await db().execute({
-    sql: `
-      INSERT INTO excursion_orders (
-        id, order_code, tourist_id, excursion_id, number_of_people, unit_price,
-        subtotal, platform_fee, total, currency, payment_method, status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'MXN', 'CARD', 'PENDING_PAYMENT')
-    `,
-    args: [orderId, orderCode, user.id, excursionId, numberOfPeople, unitPrice, subtotal, platformFee, total]
-  });
+  const inserted = slotDate
+    ? await db().execute({
+        sql: `
+          INSERT INTO excursion_orders (
+            id, order_code, tourist_id, excursion_id, number_of_people, unit_price,
+            subtotal, platform_fee, total, currency, payment_method, status, slot_date
+          )
+          SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MXN', 'CARD', 'PENDING_PAYMENT', ?
+          WHERE ${CAPACITY_GUARD_SQL}
+        `,
+        args: [orderId, orderCode, user.id, excursionId, numberOfPeople, unitPrice, subtotal, platformFee, total, slotDate, excursionId, slotDate, excursionId, slotDate, numberOfPeople]
+      })
+    : await db().execute({
+        sql: `
+          INSERT INTO excursion_orders (
+            id, order_code, tourist_id, excursion_id, number_of_people, unit_price,
+            subtotal, platform_fee, total, currency, payment_method, status
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'MXN', 'CARD', 'PENDING_PAYMENT')
+        `,
+        args: [orderId, orderCode, user.id, excursionId, numberOfPeople, unitPrice, subtotal, platformFee, total]
+      });
+
+  if (slotDate && inserted.rowsAffected !== 1) {
+    return NextResponse.json({ error: "Ya no hay cupo disponible para esa fecha" }, { status: 409 });
+  }
 
   const userRow = await db().execute({
     sql: "SELECT email FROM users WHERE id = ? LIMIT 1",

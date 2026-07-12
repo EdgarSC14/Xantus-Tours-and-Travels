@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ethers } from "ethers";
 import { db } from "@/lib/db";
+import { CAPACITY_GUARD_SQL, excursionHasSlots } from "@/lib/inventory";
 import { getSessionUser } from "@/lib/session";
 import { CHAIN_ID, CONTRACT_ADDRESS, RPC_URL } from "@/lib/crypto";
 
@@ -11,6 +12,7 @@ type Body = {
   txHash?: string;
   cryptoAmount?: string;
   orderCode?: string;
+  slotDate?: string;
 };
 
 async function getReceipt(provider: ethers.JsonRpcProvider, txHash: string) {
@@ -62,6 +64,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Excursión no disponible" }, { status: 400 });
   }
 
+  const slotDate = typeof body.slotDate === "string" ? body.slotDate.trim() : "";
+  const hasSlots = await excursionHasSlots(excursionId);
+  if (hasSlots && !/^\d{4}-\d{2}-\d{2}$/.test(slotDate)) {
+    return NextResponse.json({ error: "Selecciona una fecha disponible" }, { status: 400 });
+  }
+
   const provider = new ethers.JsonRpcProvider(RPC_URL, CHAIN_ID);
   const receipt = await getReceipt(provider, txHash);
   if (!receipt) {
@@ -87,30 +95,37 @@ export async function POST(request: NextRequest) {
   const total = subtotal + platformFee;
   const id = crypto.randomUUID();
 
-  await db().execute({
-    sql: `
-      INSERT INTO excursion_orders (
-        id, order_code, tourist_id, excursion_id, number_of_people, unit_price,
-        subtotal, platform_fee, total, currency, payment_method, status,
-        payment_tx_hash, wallet_address, crypto_amount, crypto_currency, chain_id
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'MXN', 'CRYPTO', 'PAID', ?, ?, ?, 'ETH', ?)
-    `,
-    args: [
-      id,
-      orderCode,
-      user.id,
-      excursionId,
-      numberOfPeople,
-      Number(row.adult_price),
-      subtotal,
-      platformFee,
-      total,
-      txHash,
-      walletAddress,
-      cryptoAmount,
-      CHAIN_ID
-    ]
-  });
+  const inserted = slotDate
+    ? await db().execute({
+        sql: `
+          INSERT INTO excursion_orders (
+            id, order_code, tourist_id, excursion_id, number_of_people, unit_price,
+            subtotal, platform_fee, total, currency, payment_method, status,
+            payment_tx_hash, wallet_address, crypto_amount, crypto_currency, chain_id, slot_date
+          )
+          SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MXN', 'CRYPTO', 'PAID', ?, ?, ?, 'ETH', ?, ?
+          WHERE ${CAPACITY_GUARD_SQL}
+        `,
+        args: [
+          id, orderCode, user.id, excursionId, numberOfPeople, Number(row.adult_price), subtotal, platformFee, total,
+          txHash, walletAddress, cryptoAmount, CHAIN_ID, slotDate,
+          excursionId, slotDate, excursionId, slotDate, numberOfPeople
+        ]
+      })
+    : await db().execute({
+        sql: `
+          INSERT INTO excursion_orders (
+            id, order_code, tourist_id, excursion_id, number_of_people, unit_price,
+            subtotal, platform_fee, total, currency, payment_method, status,
+            payment_tx_hash, wallet_address, crypto_amount, crypto_currency, chain_id
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'MXN', 'CRYPTO', 'PAID', ?, ?, ?, 'ETH', ?)
+        `,
+        args: [id, orderCode, user.id, excursionId, numberOfPeople, Number(row.adult_price), subtotal, platformFee, total, txHash, walletAddress, cryptoAmount, CHAIN_ID]
+      });
+
+  if (slotDate && inserted.rowsAffected !== 1) {
+    return NextResponse.json({ error: "Ya no hay cupo disponible para esa fecha. Contacta a soporte con tu comprobante." }, { status: 409 });
+  }
 
   return NextResponse.json({ ok: true, orderCode, txHash, total });
 }

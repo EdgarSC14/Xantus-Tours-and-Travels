@@ -7,3 +7,5 @@ coverage
 cache
 artifacts
 deployments/*.json
+.pnpm-store
+*.tsbuildinfo
