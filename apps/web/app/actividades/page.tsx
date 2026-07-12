@@ -26,7 +26,7 @@ export default async function ActivitiesPage({ searchParams }: { searchParams?: 
           <div className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             {activities.map((activity, index) => (
               <ScrollReveal key={activity.id} delay={80 + index * 50}>
-                <ActivityCard activity={activity} showRecommendationBadge={false} detailHref={`/proveedor#actividad-${activity.id}`} detailLabel="Editar actividad" />
+                <ActivityCard activity={activity} showRecommendationBadge={false} detailHref={`/proveedor/actividades/${activity.id}`} detailLabel="Editar actividad" />
               </ScrollReveal>
             ))}
           </div>

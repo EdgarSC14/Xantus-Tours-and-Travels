@@ -28,7 +28,10 @@ export function ScrollReveal({
         setVisible(true);
         observer.disconnect();
       },
-      { threshold: 0.12, rootMargin: "0px 0px -8% 0px" }
+      // threshold 0 so blocks taller than the viewport (e.g. the provider's
+      // full activity list) still reveal; a percentage threshold never fires
+      // for elements that can't show that fraction on screen at once.
+      { threshold: 0, rootMargin: "0px 0px -8% 0px" }
     );
 
     observer.observe(node);

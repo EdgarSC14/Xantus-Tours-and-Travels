@@ -24,6 +24,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const form = await request.formData();
   const action = String(form.get("action") ?? "update");
 
+  const redirectRaw = String(form.get("redirect_to") ?? "");
+  const base = redirectRaw.startsWith("/") && !redirectRaw.startsWith("//") ? redirectRaw : "/proveedor";
+  const withQuery = (query: string) => new URL(`${base}${base.includes("?") ? "&" : "?"}${query}`, request.url);
+
   if (action === "delete") {
     await db().execute({
       sql: "DELETE FROM excursions WHERE id = ? AND provider_user_id = ?",
@@ -47,7 +51,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const maxPeople = Math.max(minPeople, Number(form.get("max_people")));
 
   if (!name || !description || !stateKey || !meetingPoint || !image || !Number.isFinite(adultPrice) || adultPrice <= 0) {
-    return NextResponse.redirect(new URL("/proveedor?error=datos", request.url), 303);
+    return NextResponse.redirect(withQuery("error=datos"), 303);
   }
 
   const stateResult = await db().execute({
@@ -55,7 +59,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     args: [stateKey]
   });
   const stateId = stateResult.rows[0]?.id;
-  if (!stateId) return NextResponse.redirect(new URL("/proveedor?error=estado", request.url), 303);
+  if (!stateId) return NextResponse.redirect(withQuery("error=estado"), 303);
 
   await db().execute({
     sql: `
@@ -103,5 +107,5 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     });
   }
 
-  return NextResponse.redirect(new URL("/proveedor?ok=updated", request.url), 303);
+  return NextResponse.redirect(withQuery("ok=updated"), 303);
 }

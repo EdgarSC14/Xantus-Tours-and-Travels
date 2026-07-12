@@ -1,9 +1,12 @@
-import { CalendarPlus, CircleDollarSign, ClipboardCheck, Plus } from "lucide-react";
+import { CalendarPlus, CircleDollarSign, ClipboardCheck, Pencil, Plus } from "lucide-react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { DateSlotsPicker } from "@/components/DateSlotsPicker";
 import { Header } from "@/components/Header";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { db } from "@/lib/db";
 import { getProviderStats } from "@/lib/dashboard";
+import { formatMoney } from "@/lib/format";
 import { getLocations } from "@/lib/locations";
 import { getSessionUser } from "@/lib/session";
 
@@ -110,15 +113,13 @@ export default async function ProviderPage({ searchParams }: { searchParams?: Pr
                 ¿De qué trata?
                 <textarea className="mt-2 min-h-28 w-full rounded border border-obsidian/15 px-3 py-2" name="description" required />
               </label>
-              <label className="text-sm font-semibold md:col-span-2">
-                Fechas y cupos (una por línea)
-                <textarea
-                  className="mt-2 min-h-28 w-full rounded border border-obsidian/15 px-3 py-2 font-mono text-sm"
-                  name="available_dates"
-                  placeholder={"2026-08-10:12\n2026-08-11:20"}
-                  required
-                />
-              </label>
+              <div className="text-sm font-semibold md:col-span-2">
+                Fechas y cupos
+                <p className="mt-1 text-xs font-normal text-obsidian/55">Selecciona los días en el calendario y ajusta el cupo de cada salida.</p>
+                <div className="mt-2">
+                  <DateSlotsPicker name="available_dates" />
+                </div>
+              </div>
               <label className="text-sm font-semibold md:col-span-2">
                 Notas adicionales
                 <textarea className="mt-2 min-h-20 w-full rounded border border-obsidian/15 px-3 py-2" name="notes" />
@@ -129,47 +130,17 @@ export default async function ProviderPage({ searchParams }: { searchParams?: Pr
         </ScrollReveal>
 
         <ScrollReveal className="mt-10" delay={120}>
-          <ProviderActivities locations={locations} providerUserId={user.id} editId={params?.edit} />
+          <ProviderActivities providerUserId={user.id} />
         </ScrollReveal>
       </section>
     </main>
   );
 }
 
-async function ProviderActivities({
-  providerUserId,
-  locations,
-  editId
-}: {
-  providerUserId: string;
-  locations: Array<{ key: string; label: string }>;
-  editId?: string;
-}) {
+async function ProviderActivities({ providerUserId }: { providerUserId: string }) {
   const result = await db().execute({
     sql: `
-      SELECT
-        e.id,
-        e.name,
-        e.description,
-        e.tour_type,
-        e.difficulty,
-        e.adult_price,
-        COALESCE(e.duration_hours, 3) * 60 AS duration_minutes,
-        COALESCE(e.min_people, 1) AS min_people,
-        COALESCE(e.max_people, 12) AS max_people,
-        e.meeting_point,
-        e.image,
-        COALESCE(e.notes, '') AS notes,
-        s.key AS state_key,
-        COALESCE(
-          (
-            SELECT GROUP_CONCAT(slot_date || ':' || available_places, '\n')
-            FROM excursion_date_slots
-            WHERE excursion_id = e.id
-            ORDER BY slot_date
-          ),
-          ''
-        ) AS available_dates
+      SELECT e.id, e.name, e.adult_price, e.status, s.name AS state_name
       FROM excursions e
       JOIN states s ON s.id = e.state_id
       WHERE e.provider_user_id = ?
@@ -181,96 +152,31 @@ async function ProviderActivities({
   return (
     <article className="rounded-lg border border-obsidian/10 bg-white/95 p-6 shadow-soft backdrop-blur">
       <h2 className="font-display text-3xl font-semibold">Tus actividades</h2>
-      <p className="mt-2 text-sm text-obsidian/65">Edita servicio, disponibilidad y elimina cuando lo necesites.</p>
-      <div className="mt-6 space-y-6">
-        {result.rows.length === 0 ? (
-          <p className="rounded bg-cantera/70 p-4 text-sm text-obsidian/75">Aún no tienes actividades asignadas.</p>
-        ) : (
-          result.rows.map((row) => (
-            <form
-              key={String(row.id)}
-              id={`actividad-${row.id}`}
-              action={`/api/provider/excursions/${row.id}`}
-              method="post"
-              className={`grid gap-3 rounded border p-4 md:grid-cols-2 ${
-                editId === String(row.id) ? "border-chinampa bg-cantera/30" : "border-obsidian/10"
-              }`}
-            >
-              <label className="text-sm font-semibold">
-                Nombre
-                <input className="mt-1 w-full rounded border border-obsidian/15 px-3 py-2" name="name" defaultValue={String(row.name)} required />
-              </label>
-              <label className="text-sm font-semibold">
-                Estado
-                <select className="mt-1 w-full rounded border border-obsidian/15 px-3 py-2" name="state_key" defaultValue={String(row.state_key)} required>
-                  {locations.map((location) => (
-                    <option key={location.key} value={location.key}>
-                      {location.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="text-sm font-semibold">
-                Tipo
-                <input className="mt-1 w-full rounded border border-obsidian/15 px-3 py-2" name="tour_type" defaultValue={String(row.tour_type ?? "Experiencia")} required />
-              </label>
-              <label className="text-sm font-semibold">
-                Dificultad
-                <input className="mt-1 w-full rounded border border-obsidian/15 px-3 py-2" name="difficulty" defaultValue={String(row.difficulty ?? "Facil")} required />
-              </label>
-              <label className="text-sm font-semibold">
-                Precio
-                <input className="mt-1 w-full rounded border border-obsidian/15 px-3 py-2" name="adult_price" type="number" min={1} defaultValue={Number(row.adult_price)} required />
-              </label>
-              <label className="text-sm font-semibold">
-                Duración (minutos)
-                <input className="mt-1 w-full rounded border border-obsidian/15 px-3 py-2" name="duration_minutes" type="number" min={30} defaultValue={Number(row.duration_minutes)} required />
-              </label>
-              <label className="text-sm font-semibold">
-                Mínimo personas
-                <input className="mt-1 w-full rounded border border-obsidian/15 px-3 py-2" name="min_people" type="number" min={1} defaultValue={Number(row.min_people)} required />
-              </label>
-              <label className="text-sm font-semibold">
-                Máximo personas
-                <input className="mt-1 w-full rounded border border-obsidian/15 px-3 py-2" name="max_people" type="number" min={1} defaultValue={Number(row.max_people)} required />
-              </label>
-              <label className="text-sm font-semibold md:col-span-2">
-                Punto de encuentro
-                <input className="mt-1 w-full rounded border border-obsidian/15 px-3 py-2" name="meeting_point" defaultValue={String(row.meeting_point ?? "")} required />
-              </label>
-              <label className="text-sm font-semibold md:col-span-2">
-                URL imagen
-                <input className="mt-1 w-full rounded border border-obsidian/15 px-3 py-2" name="image" type="url" defaultValue={String(row.image ?? "")} required />
-              </label>
-              <label className="text-sm font-semibold md:col-span-2">
-                Descripción
-                <textarea className="mt-1 min-h-24 w-full rounded border border-obsidian/15 px-3 py-2" name="description" defaultValue={String(row.description ?? "")} required />
-              </label>
-              <label className="text-sm font-semibold md:col-span-2">
-                Fechas y cupos
-                <textarea className="mt-1 min-h-24 w-full rounded border border-obsidian/15 px-3 py-2 font-mono text-sm" name="available_dates" defaultValue={String(row.available_dates ?? "")} placeholder={"2026-08-10:12\n2026-08-11:20"} />
-              </label>
-              <label className="text-sm font-semibold md:col-span-2">
-                Notas
-                <textarea className="mt-1 min-h-20 w-full rounded border border-obsidian/15 px-3 py-2" name="notes" defaultValue={String(row.notes ?? "")} />
-              </label>
-              <div className="flex gap-3 md:col-span-2">
-                <button name="action" value="update" className="rounded bg-chinampa px-4 py-2 font-semibold text-white">
-                  Guardar cambios
-                </button>
-                <button
-                  name="action"
-                  value="delete"
-                  className="rounded bg-tezontle px-4 py-2 font-semibold text-white"
-                  formAction={`/api/provider/excursions/${row.id}`}
-                >
-                  Eliminar
-                </button>
+      <p className="mt-2 text-sm text-obsidian/65">Selecciona una para editar su servicio, disponibilidad o eliminarla.</p>
+      {result.rows.length === 0 ? (
+        <p className="mt-6 rounded bg-cantera/70 p-4 text-sm text-obsidian/75">Aún no tienes actividades asignadas.</p>
+      ) : (
+        <ul className="mt-6 divide-y divide-obsidian/10">
+          {result.rows.map((row) => (
+            <li key={String(row.id)} className="flex flex-wrap items-center justify-between gap-4 py-4">
+              <div>
+                <p className="font-display text-lg font-semibold">{String(row.name)}</p>
+                <p className="text-sm text-obsidian/60">
+                  {String(row.state_name)} · {formatMoney(Number(row.adult_price))} por persona
+                  {row.status !== "Activo" ? ` · ${String(row.status)}` : ""}
+                </p>
               </div>
-            </form>
-          ))
-        )}
-      </div>
+              <Link
+                href={`/proveedor/actividades/${row.id}`}
+                className="inline-flex items-center gap-2 rounded border border-obsidian/20 bg-white px-4 py-2 text-sm font-semibold text-obsidian hover:bg-cantera/40"
+              >
+                <Pencil aria-hidden="true" size={16} />
+                Editar
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </article>
   );
 }

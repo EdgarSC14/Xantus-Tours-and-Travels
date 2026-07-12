@@ -210,54 +210,101 @@ export async function getActivities(filters: ActivityFilters = {}): Promise<Acti
     });
   } catch {
     // ponytail: fallback for DBs pending migration 014 (no excursion_date_slots).
-    if (filters.providerUserId) return [];
     const whereFallback = ["e.status = 'Activo'"];
     const argsFallback: Array<string | number> = [];
     if (filters.state) {
       whereFallback.push("s.key = ?");
       argsFallback.push(filters.state);
     }
+    if (filters.providerUserId) {
+      whereFallback.push("e.provider_user_id = ?");
+      argsFallback.push(filters.providerUserId);
+    }
     if (filters.people) {
       whereFallback.push("(COALESCE(e.max_people, 12) - COALESCE(o.reserved_places, 0)) >= ?");
       argsFallback.push(filters.people);
     }
 
-    result = await client.execute({
-      sql: `
-        SELECT
-          CAST(e.id AS TEXT) AS id,
-          e.slug,
-          e.name,
-          COALESCE(e.tour_type, 'Excursion') AS category,
-          s.key AS state,
-          s.name AS borough,
-          e.description AS short_description,
-          e.adult_price AS price_per_person,
-          COALESCE(e.duration_hours, 3) * 60 AS duration_minutes,
-          COALESCE(e.max_people, 12) AS maximum_capacity,
-          CASE
-            WHEN e.tour_type IN ('Naturaleza', 'Aventura') THEN 'OUTDOOR'
-            WHEN e.tour_type IN ('Gastronomia', 'Arte') THEN 'MIXED'
-            ELSE 'INDOOR'
-          END AS environment,
-          4.8 AS average_rating,
-          e.image AS image_url,
-          e.departure_time AS next_schedule,
-          e.difficulty,
-          (COALESCE(e.max_people, 12) - COALESCE(o.reserved_places, 0)) AS available_places
-        FROM excursions e
-        JOIN states s ON s.id = e.state_id
-        LEFT JOIN (
-          SELECT excursion_id, SUM(number_of_people) AS reserved_places
-          FROM excursion_orders
-          WHERE status IN ('PENDING_PAYMENT', 'CONFIRMED')
-          GROUP BY excursion_id
-        ) o ON o.excursion_id = e.id
-        WHERE ${whereFallback.join(" AND ")}
-        ORDER BY e.featured DESC, e.created_at
-      `,
-      args: argsFallback
-    });
+    try {
+      result = await client.execute({
+        sql: `
+          SELECT
+            CAST(e.id AS TEXT) AS id,
+            e.slug,
+            e.name,
+            COALESCE(e.tour_type, 'Excursion') AS category,
+            s.key AS state,
+            s.name AS borough,
+            e.description AS short_description,
+            e.adult_price AS price_per_person,
+            COALESCE(e.duration_hours, 3) * 60 AS duration_minutes,
+            COALESCE(e.max_people, 12) AS maximum_capacity,
+            CASE
+              WHEN e.tour_type IN ('Naturaleza', 'Aventura') THEN 'OUTDOOR'
+              WHEN e.tour_type IN ('Gastronomia', 'Arte') THEN 'MIXED'
+              ELSE 'INDOOR'
+            END AS environment,
+            4.8 AS average_rating,
+            e.image AS image_url,
+            e.departure_time AS next_schedule,
+            e.difficulty,
+            (COALESCE(e.max_people, 12) - COALESCE(o.reserved_places, 0)) AS available_places
+          FROM excursions e
+          JOIN states s ON s.id = e.state_id
+          LEFT JOIN (
+            SELECT excursion_id, SUM(number_of_people) AS reserved_places
+            FROM excursion_orders
+            WHERE status IN ('PENDING_PAYMENT', 'CONFIRMED')
+            GROUP BY excursion_id
+          ) o ON o.excursion_id = e.id
+          WHERE ${whereFallback.join(" AND ")}
+          ORDER BY e.featured DESC, e.created_at
+        `,
+        args: argsFallback
+      });
+    } catch {
+      // ponytail: old DB without provider_user_id still works for tourists; providers see empty until migration.
+      if (filters.providerUserId) return [];
+      result = await client.execute({
+        sql: `
+          SELECT
+            CAST(e.id AS TEXT) AS id,
+            e.slug,
+            e.name,
+            COALESCE(e.tour_type, 'Excursion') AS category,
+            s.key AS state,
+            s.name AS borough,
+            e.description AS short_description,
+            e.adult_price AS price_per_person,
+            COALESCE(e.duration_hours, 3) * 60 AS duration_minutes,
+            COALESCE(e.max_people, 12) AS maximum_capacity,
+            CASE
+              WHEN e.tour_type IN ('Naturaleza', 'Aventura') THEN 'OUTDOOR'
+              WHEN e.tour_type IN ('Gastronomia', 'Arte') THEN 'MIXED'
+              ELSE 'INDOOR'
+            END AS environment,
+            4.8 AS average_rating,
+            e.image AS image_url,
+            e.departure_time AS next_schedule,
+            e.difficulty,
+            (COALESCE(e.max_people, 12) - COALESCE(o.reserved_places, 0)) AS available_places
+          FROM excursions e
+          JOIN states s ON s.id = e.state_id
+          LEFT JOIN (
+            SELECT excursion_id, SUM(number_of_people) AS reserved_places
+            FROM excursion_orders
+            WHERE status IN ('PENDING_PAYMENT', 'CONFIRMED')
+            GROUP BY excursion_id
+          ) o ON o.excursion_id = e.id
+          WHERE e.status = 'Activo' ${filters.state ? "AND s.key = ?" : ""} ${filters.people ? "AND (COALESCE(e.max_people, 12) - COALESCE(o.reserved_places, 0)) >= ?" : ""}
+          ORDER BY e.featured DESC, e.created_at
+        `,
+        args: [
+          ...(filters.state ? [filters.state] : []),
+          ...(filters.people ? [filters.people] : [])
+        ]
+      });
+    }
   }
 
   return result.rows.map((row) => toActivity(row as unknown as ActivityRow));
