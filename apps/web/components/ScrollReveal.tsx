@@ -47,7 +47,7 @@ export function ScrollReveal({
 
   return (
     <div ref={ref} className={`reveal ${!mounted || visible ? "reveal-in" : ""} ${className}`} style={{ transitionDelay: `${delay}ms` }}>
-      {children}
+      <div className={className.includes("h-full") ? "h-full" : undefined}>{children}</div>
     </div>
   );
 }

@@ -3,17 +3,34 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { DateSlotsPicker } from "@/components/DateSlotsPicker";
 import { Header } from "@/components/Header";
+import { ProviderReservationsPanel } from "@/components/ProviderReservationsPanel";
 import { ProviderWalletForm } from "@/components/ProviderWalletForm";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { db } from "@/lib/db";
 import { getProviderStats } from "@/lib/dashboard";
+import { getExcursionScheduleDates, getProviderPendingReservations, getReservationScheduleContexts } from "@/lib/provider-orders";
 import { formatMoney } from "@/lib/format";
 import { getLocations } from "@/lib/locations";
 import { getSessionUser } from "@/lib/session";
 
 export default async function ProviderPage({ searchParams }: { searchParams?: Promise<{ ok?: string; error?: string; edit?: string }> }) {
-  const [stats, locations, params, user] = await Promise.all([getProviderStats(), getLocations(), searchParams, getSessionUser()]);
+  const [params, user] = await Promise.all([searchParams, getSessionUser()]);
   if (!user || user.role !== "PROVIDER") redirect("/login");
+
+  const [stats, locations, pendingReservations] = await Promise.all([
+    getProviderStats(user.id),
+    getLocations(),
+    getProviderPendingReservations(user.id)
+  ]);
+
+  const excursionIds = [...new Set(pendingReservations.map((reservation) => reservation.excursionId))];
+  const datesByExcursion: Record<number, string[]> = {};
+  await Promise.all(
+    excursionIds.map(async (excursionId) => {
+      datesByExcursion[excursionId] = await getExcursionScheduleDates(excursionId);
+    })
+  );
+  const scheduleByOrder = await getReservationScheduleContexts(pendingReservations);
 
   const walletResult = await db().execute({
     sql: "SELECT wallet_address FROM users WHERE id = ? LIMIT 1",
@@ -60,6 +77,16 @@ export default async function ProviderPage({ searchParams }: { searchParams?: Pr
             <Task icon={<CircleDollarSign />} title="Pagos" text="Revisa pagos sandbox y transacciones blockchain verificadas." />
           </ScrollReveal>
         </div>
+
+        <ScrollReveal className="mt-10">
+          <article className="rounded-lg border border-obsidian/10 bg-white/95 p-6 shadow-soft backdrop-blur">
+            <h2 className="font-display text-3xl font-semibold">Reservaciones por agendar o reagendar</h2>
+            <p className="mt-2 text-sm text-obsidian/65">
+              Las reservaciones pagadas y los reagendados ya aprobados por Xantus aparecen aquí. Revisa cupo, confirma la fecha y se enviará el correo al turista.
+            </p>
+            <ProviderReservationsPanel reservations={pendingReservations} datesByExcursion={datesByExcursion} scheduleByOrder={scheduleByOrder} />
+          </article>
+        </ScrollReveal>
 
         <ScrollReveal className="mt-10">
           <ProviderWalletForm initialWallet={providerWallet} />

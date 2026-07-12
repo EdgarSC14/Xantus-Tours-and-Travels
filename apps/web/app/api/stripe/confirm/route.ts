@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { notifyProviderNewReservation } from "@/lib/provider-orders";
 import { orderNeedsParticipantReview, paidStatusForOrder } from "@/lib/participants";
 import { getSessionUser } from "@/lib/session";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
@@ -45,6 +46,9 @@ export async function GET(request: NextRequest) {
       sql: "UPDATE excursion_orders SET status = ?, stripe_session_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
       args: [nextStatus, sessionId, orderId]
     });
+    if (nextStatus === "PAID") {
+      await notifyProviderNewReservation(String(orderId));
+    }
   }
 
   return NextResponse.redirect(new URL(`${redirectBase}?compra=paid`, request.url), 303);

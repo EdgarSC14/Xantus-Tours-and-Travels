@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { notifyAdminsNewCancelRequest } from "@/lib/order-change-notifications";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
@@ -46,6 +47,8 @@ export async function POST(request: NextRequest) {
     `,
     args: [reason, String(row.id)]
   });
+
+  await notifyAdminsNewCancelRequest(String(row.id));
 
   return NextResponse.json({ ok: true, orderCode });
 }

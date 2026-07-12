@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { notifyProviderCancellationApproved, notifyTouristCancellationApproved } from "@/lib/order-change-notifications";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
@@ -29,14 +30,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "No hay solicitud de cancelación pendiente" }, { status: 400 });
   }
 
+  const orderId = String(row.id);
+
   await db().execute({
     sql: `
       UPDATE excursion_orders
       SET status = 'CANCELLED', cancelled_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
     `,
-    args: [String(row.id)]
+    args: [orderId]
   });
+
+  await Promise.all([notifyTouristCancellationApproved(orderId), notifyProviderCancellationApproved(orderId)]);
 
   return NextResponse.json({ ok: true, orderCode });
 }

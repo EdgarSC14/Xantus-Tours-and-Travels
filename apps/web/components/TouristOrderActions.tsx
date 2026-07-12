@@ -18,7 +18,8 @@ export function TouristOrderActions({ orderCode, status, slotDate }: Props) {
 
   const canRequest = status === "PAID" || status === "CONFIRMED";
   const cancelPending = status === "CANCEL_REQUESTED";
-  const reschedulePending = status === "RESCHEDULE_REQUESTED";
+  const reschedulePendingAdmin = status === "RESCHEDULE_REQUESTED";
+  const reschedulePendingProvider = status === "RESCHEDULE_APPROVED";
 
   async function requestCancel() {
     setError(null);
@@ -73,15 +74,23 @@ export function TouristOrderActions({ orderCode, status, slotDate }: Props) {
   if (cancelPending) {
     return (
       <p className="inline-flex items-center gap-2 text-sm font-semibold text-tezontle">
-        <XCircle size={16} /> Cancelación solicitada — en revisión
+        <XCircle size={16} /> Cancelación solicitada — el equipo de Xantus la revisará
       </p>
     );
   }
 
-  if (reschedulePending) {
+  if (reschedulePendingAdmin) {
     return (
       <p className="inline-flex items-center gap-2 text-sm font-semibold text-jacaranda">
-        <CalendarClock size={16} /> Reagendado solicitado — en revisión
+        <CalendarClock size={16} /> Reagendado solicitado — el equipo de Xantus lo revisará
+      </p>
+    );
+  }
+
+  if (reschedulePendingProvider) {
+    return (
+      <p className="inline-flex items-center gap-2 text-sm font-semibold text-chinampa">
+        <CalendarClock size={16} /> Reagendado aprobado — tu proveedor confirmará la nueva fecha
       </p>
     );
   }
@@ -90,7 +99,7 @@ export function TouristOrderActions({ orderCode, status, slotDate }: Props) {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-obsidian/60">¿Necesitas cambiar tu reservación? Envía una solicitud al equipo.</p>
+      <p className="text-sm text-obsidian/60">¿Necesitas cambiar tu reservación? Envía una solicitud; primero la revisa el equipo de Xantus y luego tu proveedor confirma la nueva fecha.</p>
 
       <div className="rounded-lg border border-obsidian/10 bg-cantera/20 p-4">
         <p className="text-sm font-semibold">Solicitar cancelación</p>

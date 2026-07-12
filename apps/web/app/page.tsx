@@ -84,9 +84,9 @@ export default async function HomePage() {
             <ArrowRight aria-hidden="true" size={18} />
           </Link>
         </ScrollReveal>
-        <div className="mt-8 grid gap-6 md:grid-cols-3">
+        <div className="mt-8 grid auto-rows-fr gap-6 md:grid-cols-3">
           {activities.map((activity, index) => (
-            <ScrollReveal key={activity.id} delay={100 + index * 80}>
+            <ScrollReveal key={activity.id} delay={100 + index * 80} className="h-full">
               <ActivityCard
                 activity={activity}
                 showRecommendationBadge={false}

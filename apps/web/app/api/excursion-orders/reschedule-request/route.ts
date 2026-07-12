@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { notifyAdminsNewRescheduleRequest } from "@/lib/order-change-notifications";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
@@ -34,7 +35,9 @@ export async function POST(request: NextRequest) {
   });
   const row = order.rows[0];
   if (!row) return NextResponse.json({ error: "Orden no encontrada" }, { status: 404 });
-  if (row.status === "RESCHEDULE_REQUESTED") return NextResponse.json({ ok: true, orderCode, alreadyRequested: true });
+  if (row.status === "RESCHEDULE_REQUESTED" || row.status === "RESCHEDULE_APPROVED") {
+    return NextResponse.json({ ok: true, orderCode, alreadyRequested: true });
+  }
   if (row.status === "CANCELLED") return NextResponse.json({ error: "La reservación está cancelada" }, { status: 409 });
   if (!ACTIVE_STATUSES.includes(String(row.status))) {
     return NextResponse.json({ error: "No se puede solicitar reagendado en este estado" }, { status: 400 });
@@ -52,6 +55,8 @@ export async function POST(request: NextRequest) {
     `,
     args: [slotDate, reason, String(row.id)]
   });
+
+  await notifyAdminsNewRescheduleRequest(String(row.id));
 
   return NextResponse.json({ ok: true, orderCode, slotDate });
 }

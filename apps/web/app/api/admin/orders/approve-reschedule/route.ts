@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { notifyProviderApprovedReschedule } from "@/lib/provider-orders";
+import { notifyTouristRescheduleApprovedByAdmin } from "@/lib/order-change-notifications";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
@@ -28,20 +30,24 @@ export async function POST(request: NextRequest) {
   if (row.status !== "RESCHEDULE_REQUESTED") {
     return NextResponse.json({ error: "No hay solicitud de reagendado pendiente" }, { status: 400 });
   }
+  if (!row.reschedule_requested_date) {
+    return NextResponse.json({ error: "Falta la nueva fecha solicitada" }, { status: 400 });
+  }
+
+  const orderId = String(row.id);
 
   await db().execute({
     sql: `
       UPDATE excursion_orders
       SET
-        status = 'CONFIRMED',
-        slot_date = ?,
-        reschedule_requested_date = NULL,
-        reschedule_request_reason = NULL,
+        status = 'RESCHEDULE_APPROVED',
         updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
     `,
-    args: [String(row.reschedule_requested_date), String(row.id)]
+    args: [orderId]
   });
+
+  await Promise.all([notifyTouristRescheduleApprovedByAdmin(orderId), notifyProviderApprovedReschedule(orderId)]);
 
   return NextResponse.json({ ok: true, orderCode });
 }

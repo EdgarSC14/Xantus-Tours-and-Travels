@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { CAPACITY_GUARD_SQL, excursionHasSlots } from "@/lib/inventory";
 import { getSessionUser } from "@/lib/session";
 import { CHAIN_ID, CONTRACT_ADDRESS, RPC_URL } from "@/lib/crypto";
+import { notifyProviderNewReservation } from "@/lib/provider-orders";
 import { paidStatusForOrder, saveOrderBooker, saveOrderParticipants, validateBooker, validateParticipants, type BookerInput, type ParticipantInput } from "@/lib/participants";
 
 type Body = {
@@ -141,6 +142,10 @@ export async function POST(request: NextRequest) {
   if (numberOfPeople > 1) {
     if (booker) await saveOrderBooker(id, booker);
     await saveOrderParticipants(id, participants);
+  }
+
+  if (orderStatus === "PAID") {
+    await notifyProviderNewReservation(id);
   }
 
   return NextResponse.json({ ok: true, orderCode, txHash, total, status: orderStatus });

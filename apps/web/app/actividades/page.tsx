@@ -23,9 +23,9 @@ export default async function ActivitiesPage({ searchParams }: { searchParams?: 
             <h1 className="mt-2 font-display text-5xl font-semibold leading-none tracking-tight">Tus actividades publicadas</h1>
             <p className="mt-3 max-w-2xl text-obsidian/70">Sin filtros. Aquí solo ves lo que ofreces a turistas.</p>
           </ScrollReveal>
-          <div className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-8 grid auto-rows-fr gap-6 md:grid-cols-2 xl:grid-cols-3">
             {activities.map((activity, index) => (
-              <ScrollReveal key={activity.id} delay={80 + index * 50}>
+              <ScrollReveal key={activity.id} delay={80 + index * 50} className="h-full">
                 <ActivityCard activity={activity} showRecommendationBadge={false} detailHref={`/proveedor/actividades/${activity.id}`} detailLabel="Editar actividad" />
               </ScrollReveal>
             ))}
@@ -85,9 +85,9 @@ export default async function ActivitiesPage({ searchParams }: { searchParams?: 
                 {seasonDescription(seasonKey)} Ordenadas por temporada y compatibilidad climática para la fecha seleccionada.
               </p>
             </ScrollReveal>
-            <div className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-              {activities.map((activity, index) => (
-                <ScrollReveal key={activity.id} delay={80 + index * 50}>
+          <div className="mt-8 grid auto-rows-fr gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {activities.map((activity, index) => (
+              <ScrollReveal key={activity.id} delay={80 + index * 50} className="h-full">
                   <ActivityCard activity={activity} showRecommendationBadge={false} detailHref={`/actividades/${activity.slug}`} />
                 </ScrollReveal>
               ))}

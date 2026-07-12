@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { notifyProviderNewReservation } from "@/lib/provider-orders";
 import { computeRejectedRefund } from "@/lib/participants";
 import { getSessionUser } from "@/lib/session";
 
@@ -60,7 +61,7 @@ export async function POST(request: NextRequest) {
     nextStatus = "REFUND_REQUESTED";
     nextPeople = 0;
   } else if (rejectedCount === 0) {
-    nextStatus = "CONFIRMED";
+    nextStatus = "PAID";
     nextPeople = Number(row.number_of_people);
   } else {
     nextStatus = "PARTIALLY_CONFIRMED";
@@ -80,6 +81,10 @@ export async function POST(request: NextRequest) {
     `,
     args: [nextStatus, nextPeople, approvedCount, refundAmountMxn > 0 ? refundAmountMxn : null, refundAmountMxn, String(row.id)]
   });
+
+  if (nextStatus === "PAID" || nextStatus === "PARTIALLY_CONFIRMED") {
+    await notifyProviderNewReservation(String(row.id));
+  }
 
   return NextResponse.json({
     ok: true,

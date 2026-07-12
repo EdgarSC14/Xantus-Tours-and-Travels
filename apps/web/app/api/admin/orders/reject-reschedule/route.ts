@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { notifyTouristRescheduleRejected } from "@/lib/order-change-notifications";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
@@ -20,7 +21,7 @@ export async function POST(request: NextRequest) {
   if (!orderCode) return NextResponse.json({ error: "Falta el código de orden" }, { status: 400 });
 
   const order = await db().execute({
-    sql: "SELECT id, status FROM excursion_orders WHERE order_code = ? LIMIT 1",
+    sql: "SELECT id, status, slot_date, reschedule_requested_date FROM excursion_orders WHERE order_code = ? LIMIT 1",
     args: [orderCode]
   });
   const row = order.rows[0];
@@ -29,18 +30,24 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "No hay solicitud de reagendado pendiente" }, { status: 400 });
   }
 
+  const orderId = String(row.id);
+  const restoreStatus = row.slot_date ? "CONFIRMED" : "PAID";
+  const requestedDate = row.reschedule_requested_date == null ? null : String(row.reschedule_requested_date);
+
   await db().execute({
     sql: `
       UPDATE excursion_orders
       SET
-        status = 'PAID',
+        status = ?,
         reschedule_requested_date = NULL,
         reschedule_request_reason = NULL,
         updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
     `,
-    args: [String(row.id)]
+    args: [restoreStatus, orderId]
   });
+
+  await notifyTouristRescheduleRejected(orderId, restoreStatus, requestedDate);
 
   return NextResponse.json({ ok: true, orderCode });
 }

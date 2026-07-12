@@ -27,8 +27,8 @@ export function ActivityCard({
   const href = detailHref ?? (activity.slug ? `/actividades/${activity.slug}` : undefined);
 
   const card = (
-    <article className="quiet-card magnetic-hover overflow-hidden rounded-lg backdrop-blur group-hover:border-chinampa/24 group-hover:shadow-[0_28px_78px_rgba(17,24,39,0.16)]">
-      <div className="relative aspect-[4/3] overflow-hidden">
+    <article className="quiet-card magnetic-hover flex h-full flex-col overflow-hidden rounded-lg backdrop-blur group-hover:border-chinampa/24 group-hover:shadow-[0_28px_78px_rgba(17,24,39,0.16)]">
+      <div className="relative aspect-[4/3] shrink-0 overflow-hidden">
         <Image
           src={activity.imageUrl}
           alt={activity.name}
@@ -46,45 +46,54 @@ export function ActivityCard({
           {activity.category}
         </span>
       </div>
-      <div className="space-y-5 p-5">
-        <div>
-          <div className="flex items-center justify-between gap-3 text-sm text-obsidian/62">
-            <span>{activity.borough}</span>
-            <span className="inline-flex items-center gap-1">
-              <Star aria-hidden="true" size={15} className="fill-maiz text-maiz" />
+
+      <div className="flex flex-1 flex-col p-5">
+        <div className="flex flex-1 flex-col">
+          <div className="flex items-center justify-between gap-3 text-xs font-medium uppercase tracking-wide text-obsidian/55">
+            <span className="truncate">{activity.borough}</span>
+            <span className="inline-flex shrink-0 items-center gap-1 normal-case tracking-normal text-obsidian/70">
+              <Star aria-hidden="true" size={14} className="fill-maiz text-maiz" />
               {activity.rating}
             </span>
           </div>
-          <h3 className="mt-2 font-display text-3xl font-semibold leading-[0.98] tracking-tight">{activity.name}</h3>
-          <p className="mt-2 line-clamp-3 text-sm leading-6 text-obsidian/70">{activity.shortDescription}</p>
-          {href && <p className="mt-3 inline-flex items-center rounded-full bg-chinampa/10 px-3 py-1 text-sm font-semibold text-chinampa">{detailLabel}</p>}
+
+          <h3 className="mt-2 line-clamp-2 min-h-[3.25rem] font-display text-xl font-semibold leading-tight tracking-tight">{activity.name}</h3>
+
+          <p className="mt-2 line-clamp-3 min-h-[4.5rem] text-sm leading-6 text-obsidian/70">{activity.shortDescription}</p>
+
+          <div className="mt-4 grid grid-cols-2 gap-2 text-xs text-obsidian/70">
+            <span className="inline-flex items-center gap-1.5 rounded bg-cantera/45 px-2.5 py-2">
+              <MapPin aria-hidden="true" size={14} className="shrink-0" />
+              <span className="truncate">{activity.borough}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded bg-cantera/45 px-2.5 py-2">
+              <CalendarDays aria-hidden="true" size={14} className="shrink-0" />
+              <span className="truncate">{formatDuration(activity.durationMinutes)}</span>
+            </span>
+          </div>
+
+          {href ? (
+            <p className="mt-3 inline-flex w-fit items-center rounded-full bg-chinampa/10 px-3 py-1 text-xs font-semibold text-chinampa">{detailLabel}</p>
+          ) : null}
         </div>
-        <div className="grid grid-cols-2 gap-3 text-sm text-obsidian/70">
-          <span className="inline-flex items-center gap-2 rounded bg-cantera/45 px-3 py-2">
-            <MapPin aria-hidden="true" size={16} />
-            {activity.borough}
-          </span>
-          <span className="inline-flex items-center gap-2 rounded bg-cantera/45 px-3 py-2">
-            <CalendarDays aria-hidden="true" size={16} />
-            {formatDuration(activity.durationMinutes)}
-          </span>
-        </div>
-        <div className="flex items-center justify-between border-t border-obsidian/10 pt-4">
+
+        <div className="mt-5 flex items-end justify-between border-t border-obsidian/10 pt-4">
           <div>
-            <p className="font-mono text-xs uppercase text-obsidian/55">Compatibilidad</p>
-            <p className="font-display text-4xl font-semibold leading-none">
+            <p className="font-mono text-[10px] uppercase tracking-wider text-obsidian/55">Compatibilidad</p>
+            <p className="font-display text-2xl font-semibold leading-none">
               {scoredActivity ? (
                 <>
-                  {scoredActivity.weatherScore}<span className="text-lg text-obsidian/45">/100</span>
+                  {scoredActivity.weatherScore}
+                  <span className="text-sm text-obsidian/45">/100</span>
                 </>
               ) : (
-                <span className="text-2xl">Activa</span>
+                "Activa"
               )}
             </p>
           </div>
           <div className="text-right">
-            <p className="font-semibold">{formatMoney(activity.pricePerPerson)}</p>
-            <p className="text-xs text-obsidian/55">por persona</p>
+            <p className="text-lg font-semibold leading-none">{formatMoney(activity.pricePerPerson)}</p>
+            <p className="mt-1 text-xs text-obsidian/55">por persona</p>
           </div>
         </div>
       </div>
@@ -96,7 +105,7 @@ export function ActivityCard({
   return (
     <Link
       href={href}
-      className="group block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chinampa focus-visible:ring-offset-2"
+      className="group block h-full rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chinampa focus-visible:ring-offset-2"
       aria-label={`Ver toda la información de ${activity.name}`}
     >
       {card}

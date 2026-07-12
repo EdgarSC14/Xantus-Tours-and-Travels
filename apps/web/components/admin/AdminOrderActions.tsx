@@ -98,7 +98,7 @@ export function AdminOrderActions({
             className="inline-flex items-center gap-2 rounded bg-chinampa px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
           >
             {loading === "approve-reschedule" ? <Loader2 size={16} className="animate-spin" /> : <CalendarClock size={16} />}
-            Aprobar reagendado
+            Aprobar y enviar al proveedor
           </button>
           <button
             type="button"

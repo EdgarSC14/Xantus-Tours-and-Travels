@@ -116,6 +116,11 @@ export default async function AccountPage() {
                       <dd className="font-semibold">{formatMoney(order.totalMxn)}</dd>
                     </div>
                   </dl>
+                  {order.status === "PAID" ? (
+                    <p className="mt-4 rounded bg-maiz/20 p-3 text-sm text-obsidian/80">
+                      Pago recibido. El proveedor está agendando tu cita; recibirás un correo cuando quede confirmada.
+                    </p>
+                  ) : null}
                   {order.status === "PENDING_PARTICIPANT_REVIEW" ? (
                     <p className="mt-4 rounded bg-jacaranda/10 p-3 text-sm text-obsidian/80">
                       Tu reservación está en revisión. El administrador validará los datos de cada participante (edad, salud y
@@ -128,7 +133,7 @@ export default async function AccountPage() {
                       será procesado por el equipo.
                     </p>
                   ) : null}
-                  {order.status === "PAID" || order.status === "CONFIRMED" || order.status === "PARTIALLY_CONFIRMED" || order.status === "CANCEL_REQUESTED" || order.status === "RESCHEDULE_REQUESTED" ? (
+                  {order.status === "PAID" || order.status === "CONFIRMED" || order.status === "PARTIALLY_CONFIRMED" || order.status === "CANCEL_REQUESTED" || order.status === "RESCHEDULE_REQUESTED" || order.status === "RESCHEDULE_APPROVED" ? (
                     <div className="mt-4 border-t border-obsidian/10 pt-4">
                       <TouristOrderActions orderCode={order.orderCode} status={order.status} slotDate={order.slotDate} />
                     </div>
@@ -200,7 +205,12 @@ export default async function AccountPage() {
                     </div>
                   </dl>
                   <div className="mt-4 border-t border-obsidian/10 pt-4 space-y-4">
-                    {order.status === "PENDING_PARTICIPANT_REVIEW" ? (
+                    {order.status === "PAID" ? (
+                    <p className="mt-4 rounded bg-maiz/20 p-3 text-sm text-obsidian/80">
+                      Pago recibido. El proveedor está agendando tu cita; recibirás un correo cuando quede confirmada.
+                    </p>
+                  ) : null}
+                  {order.status === "PENDING_PARTICIPANT_REVIEW" ? (
                       <p className="rounded bg-jacaranda/10 p-3 text-sm text-obsidian/80">
                         En revisión de participantes. Te avisaremos cuando se confirme quién puede asistir al recorrido.
                       </p>
@@ -227,7 +237,7 @@ export default async function AccountPage() {
                         {order.status === "REFUND_REQUESTED" && (
                           <p className="text-sm font-semibold text-tezontle">Reembolso solicitado — en revisión</p>
                         )}
-                        {(order.status === "PAID" || order.status === "CONFIRMED" || order.status === "PARTIALLY_CONFIRMED" || order.status === "CANCEL_REQUESTED" || order.status === "RESCHEDULE_REQUESTED") && (
+                        {(order.status === "PAID" || order.status === "CONFIRMED" || order.status === "PARTIALLY_CONFIRMED" || order.status === "CANCEL_REQUESTED" || order.status === "RESCHEDULE_REQUESTED" || order.status === "RESCHEDULE_APPROVED") && (
                           <TouristOrderActions orderCode={order.orderCode} status={order.status} slotDate={order.slotDate} />
                         )}
                         {(order.status === "PAID" || order.status === "CONFIRMED" || order.status === "PARTIALLY_CONFIRMED") && (

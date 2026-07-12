@@ -2,29 +2,43 @@ import { db } from "@/lib/db";
 import { formatMoney } from "@/lib/format";
 import { PLATFORM_TIP_WALLET } from "@/lib/crypto";
 
-export async function getProviderStats(userId?: string): Promise<Array<[string, string]>> {
-  void userId;
-  const [orders, revenue, active] = await Promise.all([
+export async function getProviderStats(userId: string): Promise<Array<[string, string]>> {
+  const [orders, revenue, active, pendingSchedule] = await Promise.all([
     db().execute({
       sql: `
         SELECT COUNT(*) AS total
-        FROM excursion_orders
-        WHERE date(created_at) = date('now')
-      `
+        FROM excursion_orders o
+        JOIN excursions e ON e.id = o.excursion_id
+        WHERE e.provider_user_id = ? AND date(o.created_at) = date('now')
+      `,
+      args: [userId]
     }),
     db().execute({
       sql: `
-        SELECT COALESCE(SUM(total), 0) AS total
-        FROM excursion_orders
-        WHERE status IN ('PENDING_PAYMENT', 'CONFIRMED', 'PAID')
-      `
+        SELECT COALESCE(SUM(o.total), 0) AS total
+        FROM excursion_orders o
+        JOIN excursions e ON e.id = o.excursion_id
+        WHERE e.provider_user_id = ?
+          AND o.status IN ('PENDING_PAYMENT', 'CONFIRMED', 'PAID', 'PARTIALLY_CONFIRMED')
+      `,
+      args: [userId]
     }),
     db().execute({
       sql: `
         SELECT COUNT(*) AS total
         FROM excursions
-        WHERE status = 'Activo'
-      `
+        WHERE provider_user_id = ? AND status = 'Activo'
+      `,
+      args: [userId]
+    }),
+    db().execute({
+      sql: `
+        SELECT COUNT(*) AS total
+        FROM excursion_orders o
+        JOIN excursions e ON e.id = o.excursion_id
+        WHERE e.provider_user_id = ? AND o.status IN ('PAID', 'PARTIALLY_CONFIRMED', 'RESCHEDULE_APPROVED')
+      `,
+      args: [userId]
     })
   ]);
 
@@ -32,7 +46,7 @@ export async function getProviderStats(userId?: string): Promise<Array<[string, 
     ["Reservaciones hoy", String(orders.rows[0]?.total ?? 0)],
     ["Ingresos registrados", formatMoney(Number(revenue.rows[0]?.total ?? 0))],
     ["Actividades activas", String(active.rows[0]?.total ?? 0)],
-    ["Calificación promedio", "4.8"]
+    ["Por confirmar", String(pendingSchedule.rows[0]?.total ?? 0)]
   ];
 }
 

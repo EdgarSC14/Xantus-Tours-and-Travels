@@ -1,12 +1,13 @@
 const STATUS_LABELS: Record<string, string> = {
   PENDING_PARTICIPANT_REVIEW: "Revisión de participantes",
   PARTIALLY_CONFIRMED: "Confirmado parcial",
-  PAID: "Pagado",
+  PAID: "Pagado · por confirmar",
   PENDING_PAYMENT: "Pago pendiente",
   REFUND_REQUESTED: "Reembolso solicitado",
   REFUNDED: "Reembolsado",
   CANCEL_REQUESTED: "Cancelación solicitada",
   RESCHEDULE_REQUESTED: "Reagendado solicitado",
+  RESCHEDULE_APPROVED: "Reagendado aprobado",
   CANCELLED: "Cancelado",
   CONFIRMED: "Confirmado"
 };
@@ -20,6 +21,7 @@ const STATUS_CLASSES: Record<string, string> = {
   REFUNDED: "bg-jacaranda/15 text-jacaranda",
   CANCEL_REQUESTED: "bg-tezontle/15 text-tezontle",
   RESCHEDULE_REQUESTED: "bg-jacaranda/15 text-jacaranda",
+  RESCHEDULE_APPROVED: "bg-chinampa/15 text-chinampa",
   CANCELLED: "bg-obsidian/10 text-obsidian/70",
   CONFIRMED: "bg-chinampa/15 text-chinampa"
 };
