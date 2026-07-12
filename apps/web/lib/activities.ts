@@ -22,81 +22,11 @@ type ActivityRow = {
 
 const GENERIC_IMAGE = "https://images.unsplash.com/photo-1518005020951-eccb494ad742?auto=format&fit=crop&w=1200&q=80";
 
-const slugImageMap: Record<string, string> = {
-  "recorrido-de-cantinas": "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1200&q=80",
-  "pulquerias-cantinas-centro": "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1200&q=80",
-  "centro-historico-tacos": "https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=1200&q=80",
-  "sabores-puebla-barroca-excursion": "https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=1200&q=80",
-  "cocina-mole-milpa-alta": "https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=1200&q=80",
-  "prismas-basalticos-excursion": "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=80",
-  "tepoztlan-mercado-sendero-excursion": "https://images.unsplash.com/photo-1445307806294-bff7f67ff225?auto=format&fit=crop&w=1200&q=80",
-  "malecon-cafe-veracruzano": "https://images.unsplash.com/photo-1473116763249-2faaef81ccda?auto=format&fit=crop&w=1200&q=80",
-  "callejoneada-historica-guanajuato": "https://images.unsplash.com/photo-1518105779142-d975f22f1b0a?auto=format&fit=crop&w=1200&q=80",
-  "taxco-plata-callejones-excursion": "https://images.unsplash.com/photo-1518005020951-eccb494ad742?auto=format&fit=crop&w=1200&q=80",
-  "cosmovitral-toluca-centro": "https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=1200&q=80",
-  "queretaro-acueducto-casonas-excursion": "https://images.unsplash.com/photo-1518005020951-eccb494ad742?auto=format&fit=crop&w=1200&q=80",
-  "murales-plazas-tlaxcala-excursion": "https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=1200&q=80",
-  "morelia-cantera-rosa-excursion": "https://images.unsplash.com/photo-1518005020951-eccb494ad742?auto=format&fit=crop&w=1200&q=80"
-};
-
-const stateImageMap: Record<string, string> = {
-  "ciudad-de-mexico": "https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1200&q=80",
-  "estado-de-mexico": "https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=1200&q=80",
-  guerrero: "https://images.unsplash.com/photo-1518005020951-eccb494ad742?auto=format&fit=crop&w=1200&q=80",
-  guanajuato: "https://images.unsplash.com/photo-1518105779142-d975f22f1b0a?auto=format&fit=crop&w=1200&q=80",
-  hidalgo: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=80",
-  michoacan: "https://images.unsplash.com/photo-1518005020951-eccb494ad742?auto=format&fit=crop&w=1200&q=80",
-  morelos: "https://images.unsplash.com/photo-1445307806294-bff7f67ff225?auto=format&fit=crop&w=1200&q=80",
-  puebla: "https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=1200&q=80",
-  queretaro: "https://images.unsplash.com/photo-1518005020951-eccb494ad742?auto=format&fit=crop&w=1200&q=80",
-  tlaxcala: "https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=1200&q=80",
-  veracruz: "https://images.unsplash.com/photo-1473116763249-2faaef81ccda?auto=format&fit=crop&w=1200&q=80"
-};
-
 function normalizeText(value: string): string {
   return value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
-}
-
-function inferExcursionImage(row: ActivityRow): string | null {
-  const mappedBySlug = slugImageMap[row.slug];
-  if (mappedBySlug) return mappedBySlug;
-
-  const haystack = normalizeText(`${row.slug} ${row.name} ${row.category} ${row.short_description}`);
-
-  if (haystack.includes("cantina") || haystack.includes("pulquer")) return "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1200&q=80";
-  if (haystack.includes("taco") || haystack.includes("gastr") || haystack.includes("mole") || haystack.includes("cafe")) {
-    return "https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=1200&q=80";
-  }
-  if (haystack.includes("sender") || haystack.includes("prisma") || haystack.includes("bosque") || haystack.includes("natur")) {
-    return "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=80";
-  }
-  if (haystack.includes("malecon") || haystack.includes("veracruz") || haystack.includes("puerto") || haystack.includes("playa")) {
-    return "https://images.unsplash.com/photo-1473116763249-2faaef81ccda?auto=format&fit=crop&w=1200&q=80";
-  }
-  if (haystack.includes("vino") || haystack.includes("queso")) return "https://images.unsplash.com/photo-1516594798947-e65505dbb29d?auto=format&fit=crop&w=1200&q=80";
-  if (haystack.includes("leyenda") || haystack.includes("nocturn")) return "https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1200&q=80";
-  if (haystack.includes("arte") || haystack.includes("mural") || haystack.includes("museo")) {
-    return "https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=1200&q=80";
-  }
-  if (haystack.includes("hist") || haystack.includes("acueduct") || haystack.includes("callejon") || haystack.includes("centro")) {
-    return "https://images.unsplash.com/photo-1518005020951-eccb494ad742?auto=format&fit=crop&w=1200&q=80";
-  }
-  return null;
-}
-
-function resolveImageUrl(row: ActivityRow): string {
-  const mappedImage = inferExcursionImage(row);
-  if (mappedImage) return mappedImage;
-
-  const byState = stateImageMap[row.state];
-  if (byState) return byState;
-
-  const image = typeof row.image_url === "string" ? row.image_url.trim() : "";
-  if (!image) return GENERIC_IMAGE;
-  return image;
 }
 
 type ActivityFilters = {
@@ -401,7 +331,7 @@ function toActivity(row: ActivityRow): Activity {
     maximumCapacity: row.maximum_capacity,
     environment: row.environment,
     rating: row.average_rating,
-    imageUrl: resolveImageUrl(row),
+    imageUrl: typeof row.image_url === "string" && row.image_url.trim() ? row.image_url : GENERIC_IMAGE,
     nextSchedule: row.next_schedule ?? "",
     weatherPreferences: {
       environment: row.environment,

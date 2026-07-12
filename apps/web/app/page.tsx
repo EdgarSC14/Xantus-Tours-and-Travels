@@ -1,3 +1,4 @@
+import ReactDOM from "react-dom";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { ActivityCard } from "@/components/ActivityCard";
@@ -12,7 +13,15 @@ import { pickSeasonalHighlights, seasonDescription, seasonForDate, seasonLabel }
 import { getSessionRole } from "@/lib/session";
 import { getWeather, todayCdmx } from "@/lib/weather";
 
+// Debe coincidir con la url del background en `.weather-map` (globals.css) para
+// que el preload sea reutilizado por el navegador y acelere el LCP del hero.
+const HERO_BG_URL =
+  "https://images.unsplash.com/photo-1585464231875-d9ef1f5ad396?auto=format&fit=crop&w=1600&q=62";
+
 export default async function HomePage() {
+  ReactDOM.preconnect("https://images.unsplash.com");
+  ReactDOM.preload(HERO_BG_URL, { as: "image", fetchPriority: "high" });
+
   const weather = await getWeather();
   const seasonKey = seasonForDate(todayCdmx());
   const season = seasonLabel(seasonKey);
