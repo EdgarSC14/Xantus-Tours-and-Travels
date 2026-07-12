@@ -4,7 +4,7 @@ import { Bell, CalendarPlus, CircleDollarSign, ClipboardCheck, CreditCard, Exter
 import { Header } from "@/components/Header";
 import { RequestRefundButton } from "@/components/RequestRefundButton";
 import { ScrollReveal } from "@/components/ScrollReveal";
-import { getCryptoOrders, getProviderStats, getTouristItems } from "@/lib/dashboard";
+import { getCardOrders, getCryptoOrders, getProviderStats, getTouristItems } from "@/lib/dashboard";
 import { BLOCK_EXPLORER_URL, CHAIN_LABEL, CONTRACT_ADDRESS, txExplorerUrl } from "@/lib/crypto";
 import { formatMoney } from "@/lib/format";
 import { getSessionUser } from "@/lib/session";
@@ -57,7 +57,11 @@ export default async function AccountPage() {
     );
   }
 
-  const [items, cryptoOrders] = await Promise.all([getTouristItems(user.id), getCryptoOrders(user.id)]);
+  const [items, cryptoOrders, cardOrders] = await Promise.all([
+    getTouristItems(user.id),
+    getCryptoOrders(user.id),
+    getCardOrders(user.id)
+  ]);
 
   return (
     <main>
@@ -77,6 +81,47 @@ export default async function AccountPage() {
               </article>
             </ScrollReveal>
           ))}
+        </div>
+
+        <div className="mt-12">
+          <h2 className="font-display text-3xl font-semibold">Pagos con tarjeta</h2>
+          <p className="mt-1 text-sm text-obsidian/60">Reservaciones pagadas con Stripe.</p>
+
+          {cardOrders.length === 0 ? (
+            <p className="mt-6 rounded-lg border border-dashed border-obsidian/20 p-6 text-center text-obsidian/55">
+              Aún no tienes pagos con tarjeta.
+            </p>
+          ) : (
+            <div className="mt-6 space-y-4">
+              {cardOrders.map((order) => (
+                <article key={order.id} className="rounded-lg border border-obsidian/10 bg-white p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-display text-xl font-semibold">{order.excursionName}</h3>
+                      <p className="mt-1 font-mono text-xs text-obsidian/50">{order.orderCode}</p>
+                    </div>
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                        order.status === "PAID" ? "bg-chinampa/15 text-chinampa" : "bg-maiz/25 text-obsidian"
+                      }`}
+                    >
+                      {order.status === "PAID" ? "Pagado" : "Pendiente"}
+                    </span>
+                  </div>
+                  <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+                    <div>
+                      <dt className="text-obsidian/55">Personas</dt>
+                      <dd className="font-semibold">{order.numberOfPeople}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-obsidian/55">Total</dt>
+                      <dd className="font-semibold">{formatMoney(order.totalMxn)}</dd>
+                    </div>
+                  </dl>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="mt-12">

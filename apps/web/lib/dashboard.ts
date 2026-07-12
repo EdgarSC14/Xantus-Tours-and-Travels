@@ -15,7 +15,7 @@ export async function getProviderStats(userId?: string): Promise<Array<[string, 
       sql: `
         SELECT COALESCE(SUM(total), 0) AS total
         FROM excursion_orders
-        WHERE status IN ('PENDING_PAYMENT', 'CONFIRMED')
+        WHERE status IN ('PENDING_PAYMENT', 'CONFIRMED', 'PAID')
       `
     }),
     db().execute({
@@ -49,6 +49,36 @@ export type CryptoOrder = {
   chainId: number | null;
   createdAt: string;
 };
+
+export async function getCardOrders(userId: string): Promise<CryptoOrder[]> {
+  const result = await db().execute({
+    sql: `
+      SELECT
+        o.id, o.order_code, e.name AS excursion_name, o.number_of_people, o.total,
+        o.status, o.created_at, o.stripe_session_id
+      FROM excursion_orders o
+      JOIN excursions e ON e.id = o.excursion_id
+      WHERE o.tourist_id = ? AND o.payment_method = 'CARD'
+      ORDER BY o.created_at DESC
+    `,
+    args: [userId]
+  });
+
+  return result.rows.map((row) => ({
+    id: String(row.id),
+    orderCode: String(row.order_code),
+    excursionName: String(row.excursion_name),
+    numberOfPeople: Number(row.number_of_people),
+    totalMxn: Number(row.total),
+    cryptoAmount: null,
+    walletAddress: null,
+    txHash: row.stripe_session_id == null ? null : String(row.stripe_session_id),
+    refundTxHash: null,
+    status: String(row.status),
+    chainId: null,
+    createdAt: String(row.created_at)
+  }));
+}
 
 export async function getCryptoOrders(userId: string): Promise<CryptoOrder[]> {
   const result = await db().execute({

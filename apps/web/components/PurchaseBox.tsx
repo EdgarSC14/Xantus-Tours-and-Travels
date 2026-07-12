@@ -4,10 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import { ethers } from "ethers";
 import { CreditCard, Wallet, ExternalLink, Loader2, CheckCircle2, AlertTriangle } from "lucide-react";
 import { formatMoney } from "@/lib/format";
+import { computeOrderTotals, PLATFORM_FEE_RATE } from "@/lib/order-pricing";
 import { BOOKING_PAYMENTS_ABI, CHAIN_LABEL, CONTRACT_ADDRESS, mxnToEth, txExplorerUrl } from "@/lib/crypto";
 import { connectWallet as walletConnect, ensureChain, gasOverrides, getEthereum, walletErrorMessage } from "@/lib/wallet";
-
-const PLATFORM_FEE_RATE = 0.12;
 
 type Method = "CARD" | "CRYPTO";
 
@@ -35,12 +34,12 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
   const [account, setAccount] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [checkingOut, setCheckingOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<{ txHash: string; orderCode: string } | null>(null);
 
   const subtotal = pricePerPerson * people;
-  const platformFee = Math.round(subtotal * PLATFORM_FEE_RATE);
-  const total = subtotal + platformFee;
+  const { platformFee, total } = computeOrderTotals(pricePerPerson, people);
   const ethAmount = useMemo(() => (ethPriceMxn ? mxnToEth(total, ethPriceMxn) : 0), [total, ethPriceMxn]);
 
   useEffect(() => {
@@ -70,6 +69,26 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
       setError(walletErrorMessage(connectError));
     } finally {
       setConnecting(false);
+    }
+  }
+
+  async function payWithCard() {
+    setError(null);
+    try {
+      setCheckingOut(true);
+      const response = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ excursionId, numberOfPeople: people, slug })
+      });
+      const data = (await response.json()) as { url?: string; error?: string };
+      if (!response.ok || !data.url) {
+        throw new Error(data.error ?? "No se pudo iniciar el pago con tarjeta");
+      }
+      window.location.href = data.url;
+    } catch (checkoutError) {
+      setError(checkoutError instanceof Error ? checkoutError.message : "Error al iniciar el pago");
+      setCheckingOut(false);
     }
   }
 
@@ -259,16 +278,18 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
       )}
 
       {method === "CARD" ? (
-        <form action="/api/excursion-orders" method="post" className="mt-5">
-          <input type="hidden" name="excursionId" value={excursionId} />
-          <input type="hidden" name="slug" value={slug} />
-          <input type="hidden" name="numberOfPeople" value={people} />
-          <input type="hidden" name="paymentMethod" value="CARD" />
-          <button className="w-full rounded bg-obsidian px-5 py-3 font-semibold text-white">
-            Pagar {formatMoney(total)} con tarjeta
+        <div className="mt-5">
+          <button
+            type="button"
+            onClick={payWithCard}
+            disabled={checkingOut}
+            className="flex w-full items-center justify-center gap-2 rounded bg-obsidian px-5 py-3 font-semibold text-white disabled:opacity-60"
+          >
+            {checkingOut ? <Loader2 size={18} className="animate-spin" /> : <CreditCard size={18} />}
+            {checkingOut ? "Redirigiendo a Stripe…" : `Pagar ${formatMoney(total)} con tarjeta`}
           </button>
-          <p className="mt-2 text-center text-xs text-obsidian/50">Pago sandbox de prueba</p>
-        </form>
+          <p className="mt-2 text-center text-xs text-obsidian/50">Pago seguro con Stripe (modo prueba)</p>
+        </div>
       ) : (
         <div className="mt-5 space-y-3">
           {!account ? (

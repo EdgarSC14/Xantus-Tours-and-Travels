@@ -18,7 +18,9 @@ export default async function ExcursionPage({ params, searchParams }: { params: 
       <Header />
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <Link href="/actividades" className="text-sm font-semibold text-chinampa">Volver al catálogo</Link>
-        {query?.compra === "ok" && <p className="mt-5 rounded bg-chinampa px-4 py-3 font-semibold text-white">Compra registrada. Pago pendiente.</p>}
+        {query?.compra === "paid" && <p className="mt-5 rounded bg-chinampa px-4 py-3 font-semibold text-white">¡Pago con tarjeta confirmado! Revisa tu reservación en Mi cuenta.</p>}
+        {query?.compra === "cancel" && <p className="mt-5 rounded bg-maiz/40 px-4 py-3 font-semibold text-obsidian">Pago cancelado. Puedes intentarlo de nuevo cuando quieras.</p>}
+        {query?.compra === "error" && <p className="mt-5 rounded bg-red-50 px-4 py-3 font-semibold text-red-700">No se pudo confirmar el pago. Si ya pagaste, contacta soporte con tu código de orden.</p>}
         <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_360px]">
           <ScrollReveal>
             <article className="overflow-hidden rounded-lg border border-obsidian/10 bg-white/95 shadow-soft backdrop-blur">
