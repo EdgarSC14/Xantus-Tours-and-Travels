@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { CAPACITY_GUARD_SQL, excursionHasSlots } from "@/lib/inventory";
+import { CAPACITY_GUARD_SQL, excursionHasSlots, isSlotDateNotPast, normalizeSlotDateInput } from "@/lib/inventory";
 import { computeOrderTotals, createOrderCode } from "@/lib/order-pricing";
 import { saveOrderBooker, saveOrderParticipants, validateBooker, validateParticipants } from "@/lib/participants";
 import { getSessionUser } from "@/lib/session";
@@ -54,18 +54,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Excursión no disponible" }, { status: 400 });
   }
 
-  const slotDate = typeof body.slotDate === "string" ? body.slotDate.trim() : "";
-  const hasSlots = await excursionHasSlots(excursionId);
-  if (hasSlots && !/^\d{4}-\d{2}-\d{2}$/.test(slotDate)) {
-    return NextResponse.json({ error: "Selecciona una fecha disponible" }, { status: 400 });
+  const slotDate = normalizeSlotDateInput(body.slotDate);
+  if (!slotDate || !isSlotDateNotPast(slotDate)) {
+    return NextResponse.json({ error: "Selecciona la fecha de tu excursión" }, { status: 400 });
   }
+  const hasSlots = await excursionHasSlots(excursionId);
 
   const unitPrice = Number(row.adult_price);
   const { subtotal, platformFee, total } = computeOrderTotals(unitPrice, numberOfPeople);
   const orderId = crypto.randomUUID();
   const orderCode = createOrderCode();
 
-  const inserted = slotDate
+  const inserted = hasSlots
     ? await db().execute({
         sql: `
           INSERT INTO excursion_orders (
@@ -81,13 +81,13 @@ export async function POST(request: NextRequest) {
         sql: `
           INSERT INTO excursion_orders (
             id, order_code, tourist_id, excursion_id, number_of_people, unit_price,
-            subtotal, platform_fee, total, currency, payment_method, status
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'MXN', 'CARD', 'PENDING_PAYMENT')
+            subtotal, platform_fee, total, currency, payment_method, status, slot_date
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'MXN', 'CARD', 'PENDING_PAYMENT', ?)
         `,
-        args: [orderId, orderCode, user.id, excursionId, numberOfPeople, unitPrice, subtotal, platformFee, total]
+        args: [orderId, orderCode, user.id, excursionId, numberOfPeople, unitPrice, subtotal, platformFee, total, slotDate]
       });
 
-  if (slotDate && inserted.rowsAffected !== 1) {
+  if (inserted.rowsAffected !== 1) {
     return NextResponse.json({ error: "Ya no hay cupo disponible para esa fecha" }, { status: 409 });
   }
 

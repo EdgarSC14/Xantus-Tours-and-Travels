@@ -66,3 +66,22 @@ export async function excursionHasSlots(excursionId: number): Promise<boolean> {
     return false;
   }
 }
+
+export function normalizeSlotDateInput(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return null;
+  return trimmed;
+}
+
+export function localTodayIso(): string {
+  const date = new Date();
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function isSlotDateNotPast(slotDate: string): boolean {
+  return slotDate >= localTodayIso();
+}

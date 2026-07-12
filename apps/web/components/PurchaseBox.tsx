@@ -41,9 +41,18 @@ function formatSlotDate(dateStr: string): string {
   return `${day} ${MONTHS_SHORT[month - 1] ?? ""} ${year}`;
 }
 
+function localTodayIso(): string {
+  const date = new Date();
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxPeople, isLoggedIn, accountName = "", accountAge = null, slots = [] }: Props) {
   const hasSlots = slots.length > 0;
   const availableSlots = useMemo(() => slots.filter((slot) => slot.remaining > 0), [slots]);
+  const minDate = useMemo(() => localTodayIso(), []);
 
   const [method, setMethod] = useState<Method>("CARD");
   const [slotDate, setSlotDate] = useState<string>(() => availableSlots[0]?.date ?? "");
@@ -56,7 +65,7 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
 
   const peopleCap = Math.max(minPeople, Math.min(maxPeople, hasSlots ? selectedRemaining : maxPeople));
   const soldOut = hasSlots && availableSlots.length === 0;
-  const missingDate = hasSlots && !slotDate;
+  const missingDate = !slotDate;
   const [ethPriceMxn, setEthPriceMxn] = useState<number | null>(null);
   const [priceSource, setPriceSource] = useState<string>("");
 
@@ -113,7 +122,7 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
   async function payWithCard() {
     setError(null);
     if (missingDate) {
-      setError("Selecciona una fecha disponible.");
+      setError("Selecciona la fecha de tu excursión.");
       return;
     }
     const bookerError = needsParticipantForm ? validateBooker(booker) : null;
@@ -135,7 +144,7 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
           excursionId,
           numberOfPeople: people,
           slug,
-          slotDate: slotDate || undefined,
+          slotDate,
           participants: people > 1 ? participants : undefined,
           booker: people > 1 ? booker ?? undefined : undefined
         })
@@ -154,7 +163,7 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
   async function payWithWallet() {
     setError(null);
     if (missingDate) {
-      setError("Selecciona una fecha disponible.");
+      setError("Selecciona la fecha de tu excursión.");
       return;
     }
     const bookerError = needsParticipantForm ? validateBooker(booker) : null;
@@ -212,7 +221,7 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
           txHash,
           cryptoAmount: formatEth(ethAmount),
           orderCode,
-          slotDate: slotDate || undefined,
+          slotDate,
           participants: people > 1 ? participants : undefined,
           booker: people > 1 ? booker ?? undefined : undefined
         })
@@ -280,10 +289,10 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
       <p className="mt-2 font-display text-5xl font-semibold leading-none tracking-tight">{formatMoney(pricePerPerson)}</p>
       <p className="text-sm text-obsidian/55">por persona</p>
 
-      {hasSlots && (
-        <label className="mt-6 block text-sm font-semibold">
-          Fecha
-          {soldOut ? (
+      <label className="mt-6 block text-sm font-semibold">
+        Fecha de la excursión
+        {hasSlots ? (
+          soldOut ? (
             <p className="mt-2 rounded bg-tezontle/10 px-3 py-2 text-sm font-normal text-tezontle">Sin cupos disponibles por ahora.</p>
           ) : (
             <select
@@ -298,11 +307,25 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
                 </option>
               ))}
             </select>
-          )}
-        </label>
-      )}
+          )
+        ) : (
+          <>
+            <input
+              className="field-surface mt-2 w-full rounded px-3 py-2.5"
+              type="date"
+              min={minDate}
+              value={slotDate}
+              onChange={(event) => setSlotDate(event.target.value)}
+              required
+            />
+            <span className="mt-1 block text-xs font-normal text-obsidian/55">
+              Elige el día que prefieres. El proveedor revisará disponibilidad y confirmará tu cita.
+            </span>
+          </>
+        )}
+      </label>
 
-      <label className={`${hasSlots ? "mt-4" : "mt-6"} block text-sm font-semibold`}>
+      <label className="mt-4 block text-sm font-semibold">
         Personas
         <input
           className="field-surface mt-2 w-full rounded px-3 py-2.5 disabled:bg-obsidian/5"

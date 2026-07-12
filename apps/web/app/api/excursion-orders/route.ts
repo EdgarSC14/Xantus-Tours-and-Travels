@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { CAPACITY_GUARD_SQL, excursionHasSlots } from "@/lib/inventory";
+import { CAPACITY_GUARD_SQL, excursionHasSlots, isSlotDateNotPast, normalizeSlotDateInput } from "@/lib/inventory";
 import { getSessionUser } from "@/lib/session";
 
 export async function POST(request: NextRequest) {
@@ -25,11 +25,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.redirect(new URL(`/actividades/${slug}`, request.url), 303);
   }
 
-  const slotDate = String(form.get("slotDate") ?? "").trim();
-  const hasSlots = await excursionHasSlots(excursionId);
-  if (hasSlots && !/^\d{4}-\d{2}-\d{2}$/.test(slotDate)) {
+  const slotDate = normalizeSlotDateInput(form.get("slotDate"));
+  if (!slotDate || !isSlotDateNotPast(slotDate)) {
     return NextResponse.redirect(new URL(`/actividades/${slug}?compra=fecha`, request.url), 303);
   }
+  const hasSlots = await excursionHasSlots(excursionId);
 
   const subtotal = Number(row.adult_price) * numberOfPeople;
   const platformFee = Math.round(subtotal * 0.12);
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
   const orderId = crypto.randomUUID();
   const orderCode = `XEX-${Date.now().toString(36).toUpperCase()}`;
 
-  const inserted = slotDate
+  const inserted = hasSlots
     ? await db().execute({
         sql: `
           INSERT INTO excursion_orders (
@@ -53,13 +53,13 @@ export async function POST(request: NextRequest) {
         sql: `
           INSERT INTO excursion_orders (
             id, order_code, tourist_id, excursion_id, number_of_people, unit_price,
-            subtotal, platform_fee, total, payment_method, status
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING_PAYMENT')
+            subtotal, platform_fee, total, payment_method, status, slot_date
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING_PAYMENT', ?)
         `,
-        args: [orderId, orderCode, user.id, excursionId, numberOfPeople, Number(row.adult_price), subtotal, platformFee, total, paymentMethod]
+        args: [orderId, orderCode, user.id, excursionId, numberOfPeople, Number(row.adult_price), subtotal, platformFee, total, paymentMethod, slotDate]
       });
 
-  if (slotDate && inserted.rowsAffected !== 1) {
+  if (inserted.rowsAffected !== 1) {
     return NextResponse.redirect(new URL(`/actividades/${slug}?compra=lleno`, request.url), 303);
   }
 
