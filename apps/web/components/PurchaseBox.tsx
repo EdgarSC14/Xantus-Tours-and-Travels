@@ -360,7 +360,7 @@ export function PurchaseBox({ excursionId, slug, pricePerPerson, minPeople, maxP
           <dd>{formatMoney(subtotal)}</dd>
         </div>
         <div className="flex justify-between">
-          <dt className="text-obsidian/55">Comisión ({Math.round(PLATFORM_FEE_RATE * 100)}%)</dt>
+          <dt className="text-obsidian/55">IVA ({Math.round(PLATFORM_FEE_RATE * 100)}%)</dt>
           <dd>{formatMoney(platformFee)}</dd>
         </div>
         <div className="flex justify-between font-semibold">
