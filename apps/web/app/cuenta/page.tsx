@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Bell, CalendarPlus, CircleDollarSign, ClipboardCheck, CreditCard, ExternalLink, Heart, Plus, RotateCcw, TicketCheck } from "lucide-react";
 import { Header } from "@/components/Header";
 import { RequestRefundButton } from "@/components/RequestRefundButton";
+import { TipButton } from "@/components/TipButton";
 import { TouristOrderActions } from "@/components/TouristOrderActions";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { OrderStatusBadge } from "@/components/admin/OrderStatusBadge";
@@ -132,6 +133,16 @@ export default async function AccountPage() {
                       <TouristOrderActions orderCode={order.orderCode} status={order.status} slotDate={order.slotDate} />
                     </div>
                   ) : null}
+                  {(order.status === "PAID" || order.status === "CONFIRMED" || order.status === "PARTIALLY_CONFIRMED") && (
+                    <div className="mt-4 border-t border-obsidian/10 pt-4">
+                      <TipButton
+                        orderCode={order.orderCode}
+                        providerName={order.providerName}
+                        providerWallet={order.providerWallet}
+                        tippedMxn={order.tippedMxn}
+                      />
+                    </div>
+                  )}
                 </article>
               ))}
             </div>
@@ -218,6 +229,14 @@ export default async function AccountPage() {
                         )}
                         {(order.status === "PAID" || order.status === "CONFIRMED" || order.status === "PARTIALLY_CONFIRMED" || order.status === "CANCEL_REQUESTED" || order.status === "RESCHEDULE_REQUESTED") && (
                           <TouristOrderActions orderCode={order.orderCode} status={order.status} slotDate={order.slotDate} />
+                        )}
+                        {(order.status === "PAID" || order.status === "CONFIRMED" || order.status === "PARTIALLY_CONFIRMED") && (
+                          <TipButton
+                            orderCode={order.orderCode}
+                            providerName={order.providerName}
+                            providerWallet={order.providerWallet}
+                            tippedMxn={order.tippedMxn}
+                          />
                         )}
                       </>
                     )}

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { DateSlotsPicker } from "@/components/DateSlotsPicker";
 import { Header } from "@/components/Header";
+import { ProviderWalletForm } from "@/components/ProviderWalletForm";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { db } from "@/lib/db";
 import { getProviderStats } from "@/lib/dashboard";
@@ -13,6 +14,12 @@ import { getSessionUser } from "@/lib/session";
 export default async function ProviderPage({ searchParams }: { searchParams?: Promise<{ ok?: string; error?: string; edit?: string }> }) {
   const [stats, locations, params, user] = await Promise.all([getProviderStats(), getLocations(), searchParams, getSessionUser()]);
   if (!user || user.role !== "PROVIDER") redirect("/login");
+
+  const walletResult = await db().execute({
+    sql: "SELECT wallet_address FROM users WHERE id = ? LIMIT 1",
+    args: [user.id]
+  });
+  const providerWallet = walletResult.rows[0]?.wallet_address == null ? null : String(walletResult.rows[0].wallet_address);
 
   return (
     <main>
@@ -53,6 +60,10 @@ export default async function ProviderPage({ searchParams }: { searchParams?: Pr
             <Task icon={<CircleDollarSign />} title="Pagos" text="Revisa pagos sandbox y transacciones blockchain verificadas." />
           </ScrollReveal>
         </div>
+
+        <ScrollReveal className="mt-10">
+          <ProviderWalletForm initialWallet={providerWallet} />
+        </ScrollReveal>
 
         <ScrollReveal className="mt-10">
           <article id="nueva-actividad" className="rounded-lg border border-obsidian/10 bg-white/95 p-6 shadow-soft backdrop-blur">

@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { formatMoney } from "@/lib/format";
+import { PLATFORM_TIP_WALLET } from "@/lib/crypto";
 
 export async function getProviderStats(userId?: string): Promise<Array<[string, string]>> {
   void userId;
@@ -49,16 +50,34 @@ export type CryptoOrder = {
   chainId: number | null;
   slotDate: string | null;
   createdAt: string;
+  providerWallet: string | null;
+  providerName: string;
+  tippedMxn: number;
 };
+
+function providerNameFrom(row: Record<string, unknown>): string {
+  if (row.provider_name) {
+    return `${String(row.provider_name)} ${row.provider_last_name ? String(row.provider_last_name) : ""}`.trim();
+  }
+  return "Equipo Xantus";
+}
+
+function providerWalletFrom(row: Record<string, unknown>): string | null {
+  const wallet = row.provider_wallet == null ? "" : String(row.provider_wallet).trim();
+  return wallet || PLATFORM_TIP_WALLET || null;
+}
 
 export async function getCardOrders(userId: string): Promise<CryptoOrder[]> {
   const result = await db().execute({
     sql: `
       SELECT
         o.id, o.order_code, e.name AS excursion_name, o.number_of_people, o.total,
-        o.status, o.created_at, o.stripe_session_id, o.slot_date
+        o.status, o.created_at, o.stripe_session_id, o.slot_date,
+        p.name AS provider_name, p.last_name AS provider_last_name, p.wallet_address AS provider_wallet,
+        (SELECT COALESCE(SUM(t.amount_mxn), 0) FROM provider_tips t WHERE t.order_id = o.id) AS tipped_mxn
       FROM excursion_orders o
       JOIN excursions e ON e.id = o.excursion_id
+      LEFT JOIN users p ON p.id = e.provider_user_id
       WHERE o.tourist_id = ? AND o.payment_method = 'CARD'
       ORDER BY o.created_at DESC
     `,
@@ -78,7 +97,10 @@ export async function getCardOrders(userId: string): Promise<CryptoOrder[]> {
     status: String(row.status),
     chainId: null,
     slotDate: row.slot_date == null ? null : String(row.slot_date),
-    createdAt: String(row.created_at)
+    createdAt: String(row.created_at),
+    providerWallet: providerWalletFrom(row),
+    providerName: providerNameFrom(row),
+    tippedMxn: Number(row.tipped_mxn ?? 0)
   }));
 }
 
@@ -88,9 +110,12 @@ export async function getCryptoOrders(userId: string): Promise<CryptoOrder[]> {
       SELECT
         o.id, o.order_code, e.name AS excursion_name, o.number_of_people, o.total,
         o.crypto_amount, o.wallet_address, o.payment_tx_hash, o.refund_tx_hash,
-        o.status, o.chain_id, o.created_at, o.slot_date
+        o.status, o.chain_id, o.created_at, o.slot_date,
+        p.name AS provider_name, p.last_name AS provider_last_name, p.wallet_address AS provider_wallet,
+        (SELECT COALESCE(SUM(t.amount_mxn), 0) FROM provider_tips t WHERE t.order_id = o.id) AS tipped_mxn
       FROM excursion_orders o
       JOIN excursions e ON e.id = o.excursion_id
+      LEFT JOIN users p ON p.id = e.provider_user_id
       WHERE o.tourist_id = ? AND o.payment_method = 'CRYPTO'
       ORDER BY o.created_at DESC
     `,
@@ -110,7 +135,10 @@ export async function getCryptoOrders(userId: string): Promise<CryptoOrder[]> {
     status: String(row.status),
     chainId: row.chain_id == null ? null : Number(row.chain_id),
     slotDate: row.slot_date == null ? null : String(row.slot_date),
-    createdAt: String(row.created_at)
+    createdAt: String(row.created_at),
+    providerWallet: providerWalletFrom(row),
+    providerName: providerNameFrom(row),
+    tippedMxn: Number(row.tipped_mxn ?? 0)
   }));
 }
 
@@ -149,6 +177,9 @@ export async function getRefundRequests(): Promise<RefundRequest[]> {
     chainId: row.chain_id == null ? null : Number(row.chain_id),
     slotDate: null,
     createdAt: String(row.created_at),
+    providerWallet: null,
+    providerName: "Equipo Xantus",
+    tippedMxn: 0,
     touristName: String(row.tourist_name),
     touristEmail: String(row.tourist_email)
   }));
