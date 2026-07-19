@@ -48,7 +48,7 @@ export async function getWeather(
 ): Promise<WeatherSnapshot> {
   const location = isLocation(locationInput) ? locationInput : await getLocation(locationInput);
   const cached = forceRefresh ? null : await readCachedWeather(date, location.key);
-  if (cached) return cached;
+  if (cached && (cached.conditionCode !== undefined || cached.condition !== "Parcialmente nublado")) return cached;
 
   const weather = await fetchOpenMeteoWeather(date, forceRefresh, location);
   await db().execute({
@@ -105,6 +105,7 @@ async function fetchOpenMeteoWeather(date: string, forceRefresh: boolean, locati
   return {
     temperature: Math.round(((data.daily?.temperature_2m_max?.[index] ?? 0) + (data.daily?.temperature_2m_min?.[index] ?? 0)) / 2),
     feelsLike: Math.round(data.daily?.apparent_temperature_max?.[index] ?? data.daily?.temperature_2m_max?.[index] ?? 0),
+    conditionCode: data.daily?.weather_code?.[index] ?? 0,
     condition: weatherLabel(data.daily?.weather_code?.[index] ?? 0),
     rainProbability: data.daily?.precipitation_probability_max?.[index] ?? 0,
     windSpeed: Math.round(data.daily?.wind_speed_10m_max?.[index] ?? 0),
@@ -118,6 +119,7 @@ function currentSnapshot(data: OpenMeteoResponse, today: string): WeatherSnapsho
   return {
     temperature: Math.round(current?.temperature_2m ?? 0),
     feelsLike: Math.round(current?.apparent_temperature ?? current?.temperature_2m ?? 0),
+    conditionCode: current?.weather_code ?? 0,
     condition: weatherLabel(current?.weather_code ?? 0),
     rainProbability: currentRainProbability(data, today),
     windSpeed: Math.round(current?.wind_speed_10m ?? 0),
@@ -146,7 +148,9 @@ function expiresAt(date: string) {
 
 function weatherLabel(code: number) {
   if (code === 0) return "Despejado";
-  if ([1, 2, 3].includes(code)) return "Parcialmente nublado";
+  if (code === 1) return "Mayormente despejado";
+  if (code === 2) return "Parcialmente nublado";
+  if (code === 3) return "Nublado";
   if ([45, 48].includes(code)) return "Neblina";
   if ([51, 53, 55, 56, 57].includes(code)) return "Llovizna";
   if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return "Lluvia";

@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CloudRain } from "lucide-react";
+import { Cloud, CloudFog, CloudRain, CloudSnow, Sun, CloudSun, Zap } from "lucide-react";
 import type { WeatherSnapshot } from "@xantus/shared";
 
 export function LiveWeatherCard({ initialWeather }: { initialWeather: WeatherSnapshot }) {
   const [weather, setWeather] = useState(initialWeather);
   const [updatedAt, setUpdatedAt] = useState(() => currentTimeLabel());
+  const WeatherIcon = weatherIcon(weather);
 
   useEffect(() => {
     let alive = true;
@@ -41,7 +42,7 @@ export function LiveWeatherCard({ initialWeather }: { initialWeather: WeatherSna
           <p className="text-obsidian/72">{weather.condition}</p>
         </div>
         <div className="grid size-16 place-items-center rounded bg-jacaranda/12 text-jacaranda">
-          <CloudRain aria-hidden="true" size={42} />
+          <WeatherIcon aria-hidden="true" size={42} />
         </div>
       </div>
       <dl className="mt-6 grid grid-cols-3 gap-3 text-sm">
@@ -60,6 +61,20 @@ export function LiveWeatherCard({ initialWeather }: { initialWeather: WeatherSna
       </dl>
     </aside>
   );
+}
+
+function weatherIcon(weather: WeatherSnapshot) {
+  const code = weather.conditionCode;
+  if (code === 0 || code === 1) return Sun;
+  if (code === 2) return CloudSun;
+  if (code === 3) return Cloud;
+  if (code === 45 || code === 48) return CloudFog;
+  if (code && [71, 73, 75, 77, 85, 86].includes(code)) return CloudSnow;
+  if (code && [95, 96, 99].includes(code)) return Zap;
+  if (code && [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return CloudRain;
+  if (weather.rainProbability >= 45) return CloudRain;
+  if (weather.condition.toLowerCase().includes("nubl")) return Cloud;
+  return Sun;
 }
 
 function currentTimeLabel() {

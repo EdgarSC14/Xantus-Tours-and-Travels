@@ -22,6 +22,7 @@ export interface WeatherPreferences {
 export interface WeatherSnapshot {
   temperature: number;
   feelsLike: number;
+  conditionCode?: number;
   condition: string;
   rainProbability: number;
   windSpeed: number;
