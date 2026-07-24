@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Cotización — Migración VPS y refactor Xantus (1 mes)</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 16mm 14mm 18mm 14mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      color: #1a1a1a;
+      font-size: 10.5pt;
+      line-height: 1.45;
+      margin: 0;
+    }
+    h1 {
+      font-size: 18pt;
+      margin: 0 0 4px;
+      letter-spacing: -0.02em;
+    }
+    h2 {
+      font-size: 12pt;
+      margin: 18px 0 8px;
+      padding-bottom: 4px;
+      border-bottom: 1.5px solid #1a1a1a;
+    }
+    h3 {
+      font-size: 10.5pt;
+      margin: 12px 0 6px;
+    }
+    p { margin: 0 0 8px; }
+    .muted { color: #555; }
+    .small { font-size: 9pt; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+    .meta {
+      text-align: right;
+      font-size: 9pt;
+      color: #444;
+      white-space: nowrap;
+    }
+    .meta strong { color: #1a1a1a; display: block; font-size: 10.5pt; }
+    .badge {
+      display: inline-block;
+      border: 1px solid #1a1a1a;
+      padding: 2px 8px;
+      font-size: 8.5pt;
+      margin-right: 6px;
+      margin-top: 6px;
+    }
+    .summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin: 12px 0 4px;
+    }
+    .summary-box {
+      border: 1px solid #ccc;
+      padding: 10px 12px;
+    }
+    .summary-box .label {
+      font-size: 8.5pt;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .summary-box .value {
+      font-size: 14pt;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .summary-box.accent {
+      border-color: #1a1a1a;
+      background: #f5f5f5;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9.5pt;
+      margin: 6px 0 10px;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 6px 8px;
+      vertical-align: top;
+    }
+    th {
+      background: #f0f0f0;
+      text-align: left;
+      font-weight: 600;
+    }
+    td.num, th.num { text-align: right; white-space: nowrap; }
+    td.center { text-align: center; }
+    tr.total td {
+      font-weight: 700;
+      background: #f5f5f5;
+    }
+    tr.client-pay td {
+      background: #fafafa;
+      color: #444;
+      font-style: italic;
+    }
+    ul {
+      margin: 4px 0 8px;
+      padding-left: 18px;
+    }
+    li { margin-bottom: 3px; }
+    .note {
+      border-left: 3px solid #1a1a1a;
+      padding: 8px 12px;
+      background: #f7f7f7;
+      margin: 10px 0;
+      font-size: 9.5pt;
+    }
+    .week {
+      break-inside: avoid;
+      margin-bottom: 10px;
+    }
+    .footer {
+      margin-top: 20px;
+      padding-top: 10px;
+      border-top: 1px solid #ccc;
+      font-size: 8.5pt;
+      color: #555;
+    }
+    .sign {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      margin-top: 28px;
+    }
+    .sign-line {
+      border-top: 1px solid #1a1a1a;
+      padding-top: 6px;
+      font-size: 9pt;
+    }
+    .page-break { page-break-before: always; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <h1>Propuesta de trabajo — 1 mes</h1>
+      <p class="muted" style="margin:0">Migración a VPS + refactor de roles y base de datos + seguridad + Stripe</p>
+      <div>
+        <span class="badge">Proyecto: Xantus Tours and Travels</span>
+        <span class="badge">Duración: 4 semanas</span>
+        <span class="badge">Moneda: MXN</span>
+      </div>
+    </div>
+    <div class="meta">
+      <strong>Cotización profesional</strong>
+      Fecha: 21 julio 2026<br />
+      Vigencia: 30 días<br />
+      Modalidad: remoto
+    </div>
+  </div>
+
+  <div class="summary">
+    <div class="summary-box accent">
+      <div class="label">Inversión total (honorarios)</div>
+      <div class="value">$15,000</div>
+    </div>
+    <div class="summary-box">
+      <div class="label">Anticipo 50%</div>
+      <div class="value">$7,500</div>
+    </div>
+    <div class="summary-box">
+      <div class="label">Contra entrega / go-live</div>
+      <div class="value">$7,500</div>
+    </div>
+  </div>
+
+  <div class="note">
+    <strong>Importante:</strong> el pago del <strong>VPS</strong>, la licencia <strong>Plesk</strong> (si aplica) y el <strong>dominio</strong>
+    los absorbe el cliente directamente con el proveedor de hosting/registrar.
+    Esta cotización cubre únicamente el trabajo de configuración, migración, desarrollo, seguridad y puesta en producción.
+  </div>
+
+  <h2>1. Alcance del mes de trabajo</h2>
+  <p>
+    Migrar la plataforma Xantus (Next.js 15, autenticación custom, pagos Stripe, roles ADMIN / PROVIDER / TOURIST)
+    a un VPS con dominio propio; refactorizar el modelo de roles y la base de datos; endurecer seguridad
+    (sesiones, inyección SQL, cabeceras, rate limiting); e implementar Stripe de forma correcta con webhooks.
+  </p>
+
+  <h2>2. Costos a cargo del cliente (infraestructura)</h2>
+  <p class="small muted">No incluidos en los honorarios. El cliente contrata y paga estos servicios a su nombre.</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Concepto</th>
+        <th>Responsable</th>
+        <th class="num">Estimado mensual</th>
+        <th class="num">Estimado anual</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="client-pay">
+        <td>VPS (4–8 vCPU, 8–16 GB RAM) — Contabo / Hetzner u equivalente</td>
+        <td>Cliente</td>
+        <td class="num">$180 – $450</td>
+        <td class="num">$2,160 – $5,400</td>
+      </tr>
+      <tr class="client-pay">
+        <td>Licencia Plesk (Web Admin o Web Pro), si se usa panel</td>
+        <td>Cliente</td>
+        <td class="num">$420 – $630</td>
+        <td class="num">$5,040 – $7,560</td>
+      </tr>
+      <tr class="client-pay">
+        <td>Dominio (.com recomendado)</td>
+        <td>Cliente</td>
+        <td class="num">—</td>
+        <td class="num">$250 – $350</td>
+      </tr>
+      <tr class="client-pay">
+        <td>Backups offsite (recomendado)</td>
+        <td>Cliente</td>
+        <td class="num">$60 – $200</td>
+        <td class="num">$720 – $2,400</td>
+      </tr>
+      <tr class="client-pay">
+        <td>SSL (Let's Encrypt)</td>
+        <td>Cliente (incluido en setup)</td>
+        <td class="num">$0</td>
+        <td class="num">$0</td>
+      </tr>
+      <tr class="total">
+        <td colspan="2">Total infra típica (cliente)</td>
+        <td class="num">~$660 – $1,280 / mes</td>
+        <td class="num">+ dominio anual</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="small muted">
+    Stripe cobra comisión por transacción (~2.9% + cargo fijo) directamente al cliente; no forma parte de esta cotización.
+  </p>
+
+  <h2>3. Desglose de honorarios (trabajo del mes)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Rubro</th>
+        <th>Entregables</th>
+        <th class="num">Horas</th>
+        <th class="num">Precio (MXN)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td><strong>Configuración VPS + Plesk + dominio</strong></td>
+        <td>
+          Alta y hardening básico del servidor; Plesk (si aplica); DNS A/AAAA;
+          Nginx reverse proxy; SSL Let's Encrypt; firewall (UFW); usuarios SSH;
+          estructura de directorios y variables de entorno.
+        </td>
+        <td class="num">14</td>
+        <td class="num">$1,700</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td><strong>Deploy de la aplicación</strong></td>
+        <td>
+          Node.js / pnpm en producción; build Next.js; PM2 o Docker;
+          logs; proceso de reinicio; verificación de rutas y assets;
+          configuración de correo (Resend) en el entorno live.
+        </td>
+        <td class="num">16</td>
+        <td class="num">$1,900</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td><strong>Refactor y migración de base de datos</strong></td>
+        <td>
+          Diseño de schema limpio (Postgres en VPS); limpieza de tablas legacy;
+          migración de datos desde Turso/libSQL; índices y constraints;
+          scripts de apply/restore; validación de integridad.
+        </td>
+        <td class="num">28</td>
+        <td class="num">$3,200</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td><strong>Refactor de roles ADMIN / PROVIDER</strong></td>
+        <td>
+          Modelo de permisos centralizado; middleware de autorización;
+          corrección de fugas (ej. reembolsos visibles a proveedores);
+          gating de verificación de proveedor; paneles alineados al nuevo modelo.
+        </td>
+        <td class="num">22</td>
+        <td class="num">$2,500</td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td><strong>Seguridad y anti-inyección / ciberataques</strong></td>
+        <td>
+          Sesiones firmadas (HMAC/JWT, deja de usarse UUID crudo);
+          revisión de queries (prepared statements); protección CSRF;
+          rate limiting; headers de seguridad (CSP, HSTS, etc.);
+          auditoría básica de XSS y exposición de secretos.
+        </td>
+        <td class="num">24</td>
+        <td class="num">$2,700</td>
+      </tr>
+      <tr>
+        <td>6</td>
+        <td><strong>Stripe producción (implementación correcta)</strong></td>
+        <td>
+          Webhooks firmados; confirmación de pago server-side (no solo redirect);
+          idempotencia; modo live; manejo de fallos y reembolsos básicos;
+          pruebas en sandbox y checklist de go-live.
+        </td>
+        <td class="num">18</td>
+        <td class="num">$2,000</td>
+      </tr>
+      <tr>
+        <td>7</td>
+        <td><strong>QA, go-live y documentación</strong></td>
+        <td>
+          Pruebas de humo (auth, roles, pagos, reservas); prueba de restore de BD;
+          checklist de producción; runbook breve de operación del VPS;
+          entrega y capacitación corta.
+        </td>
+        <td class="num">12</td>
+        <td class="num">$1,000</td>
+      </tr>
+      <tr class="total">
+        <td colspan="3">TOTAL HONORARIOS — 1 mes de trabajo</td>
+        <td class="num">134 h</td>
+        <td class="num">$15,000</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="small muted">
+    Paquete cerrado de 1 mes por $15,000 MXN. IVA no incluido; si se requiere factura,
+    se suma 16% sobre el total de honorarios.
+  </p>
+
+  <div class="page-break"></div>
+
+  <h2>4. Cronograma — 4 semanas</h2>
+
+  <div class="week">
+    <h3>Semana 1 — Infraestructura y base</h3>
+    <ul>
+      <li>Cliente: compra/activa VPS, dominio y (opcional) Plesk; comparte accesos.</li>
+      <li>Configuración del servidor, DNS, SSL, firewall y reverse proxy.</li>
+      <li>Instalación del runtime y primer deploy de la app (staging en el mismo VPS o subdominio).</li>
+      <li>Inventario del schema actual y plan de migración de datos.</li>
+    </ul>
+  </div>
+
+  <div class="week">
+    <h3>Semana 2 — Base de datos + roles</h3>
+    <ul>
+      <li>Refactor del schema (Postgres) y scripts de migración.</li>
+      <li>Migración de datos y validación de integridad.</li>
+      <li>Nuevo modelo de roles ADMIN / PROVIDER / TOURIST con middleware.</li>
+      <li>Corrección de permisos en paneles admin y proveedor.</li>
+    </ul>
+  </div>
+
+  <div class="week">
+    <h3>Semana 3 — Seguridad + Stripe</h3>
+    <ul>
+      <li>Sesiones firmadas y rotación de cookies.</li>
+      <li>Auditoría anti-inyección SQL, XSS, CSRF, rate limits y headers.</li>
+      <li>Webhooks Stripe, confirmación server-side, pruebas sandbox → live.</li>
+      <li>Backups automatizados y prueba de restore.</li>
+    </ul>
+  </div>
+
+  <div class="week">
+    <h3>Semana 4 — QA, endurecimiento y go-live</h3>
+    <ul>
+      <li>Pruebas end-to-end de flujos críticos (registro, compra, roles, notificaciones).</li>
+      <li>Corrección de hallazgos; DNS definitivo al dominio de producción.</li>
+      <li>Go-live, monitoreo inicial y entrega de documentación / runbook.</li>
+      <li>Capacitación breve al cliente sobre Plesk/operación básica.</li>
+    </ul>
+  </div>
+
+  <h2>5. Forma de pago</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Concepto</th>
+        <th>Momento</th>
+        <th class="num">Monto</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Anticipo (inicio de trabajos)</td>
+        <td>Al aceptar la propuesta / firmar</td>
+        <td class="num">$7,500</td>
+      </tr>
+      <tr>
+        <td>Saldo (contra entrega)</td>
+        <td>Al go-live estable en el dominio</td>
+        <td class="num">$7,500</td>
+      </tr>
+      <tr class="total">
+        <td colspan="2">Total honorarios</td>
+        <td class="num">$15,000 MXN</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>6. Incluido / no incluido</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:50%">Incluido</th>
+        <th style="width:50%">No incluido</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>
+          <ul>
+            <li>Configuración completa del VPS y del dominio (con accesos del cliente)</li>
+            <li>Migración de aplicación y base de datos</li>
+            <li>Refactor de roles y permisos</li>
+            <li>Endurecimiento de seguridad descrito</li>
+            <li>Stripe con webhooks en producción</li>
+            <li>SSL, backups locales + script de restore</li>
+            <li>Documentación operativa breve</li>
+            <li>Hasta 7 días de soporte correctivo post go-live</li>
+          </ul>
+        </td>
+        <td>
+          <ul>
+            <li>Pago de VPS, Plesk o dominio (cliente)</li>
+            <li>Comisiones de Stripe u otros gateways</li>
+            <li>Migración crypto a mainnet</li>
+            <li>Stripe Connect (split a proveedores)</li>
+            <li>Rediseño UI/UX o nuevas features de producto</li>
+            <li>App móvil nativa</li>
+            <li>Cumplimiento legal/fiscal o auditoría ISO/PCI formal</li>
+            <li>Soporte mensual continuo (cotizable aparte)</li>
+          </ul>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>7. Condiciones</h2>
+  <ul>
+    <li>El cliente proporciona a tiempo accesos al VPS, DNS del dominio, cuenta Stripe y claves necesarias.</li>
+    <li>Retrasos por falta de accesos o decisiones del cliente pueden mover la fecha de go-live sin costo extra de honorarios, salvo que se requiera extensión de alcance.</li>
+    <li>Cambios de alcance fuera de esta propuesta se cotizan por separado.</li>
+    <li>Esta cotización es válida por 30 días a partir de la fecha indicada.</li>
+  </ul>
+
+  <div class="sign">
+    <div class="sign-line">
+      Prestador de servicios<br />
+      Nombre / firma<br />
+      Fecha: _______________
+    </div>
+    <div class="sign-line">
+      Cliente<br />
+      Nombre / firma<br />
+      Fecha: _______________
+    </div>
+  </div>
+
+  <div class="footer">
+    Documento generado para el proyecto Xantus Tours and Travels — cotización de un mes de trabajo (julio 2026).
+    Montos en pesos mexicanos (MXN). Infraestructura (VPS, Plesk, dominio) a cargo exclusivo del cliente.
+  </div>
+
+</body>
+</html>

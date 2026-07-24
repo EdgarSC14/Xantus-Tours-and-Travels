@@ -3,6 +3,23 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      "env": [
+        "TURSO_DATABASE_URL",
+        "TURSO_AUTH_TOKEN",
+        "DEEPSEEK_API_KEY",
+        "DEEPSEEK_API_URL",
+        "DEEPSEEK_MODEL",
+        "PAYMENT_SECRET_KEY",
+        "RESEND_API_KEY",
+        "EMAIL_FROM",
+        "NEXT_PUBLIC_APP_URL",
+        "NEXT_PUBLIC_CHAIN_ID",
+        "NEXT_PUBLIC_RPC_URL",
+        "NEXT_PUBLIC_BLOCK_EXPLORER_URL",
+        "NEXT_PUBLIC_CONTRACT_ADDRESS",
+        "NEXT_PUBLIC_TIPJAR_ADDRESS",
+        "NEXT_PUBLIC_PLATFORM_TIP_WALLET"
+      ],
       "outputs": [".next/**", "dist/**"]
     },
     "lint": {},
